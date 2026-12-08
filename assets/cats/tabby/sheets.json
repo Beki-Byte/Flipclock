@@ -7,7 +7,7 @@
    "scale": 3.6,
    "frames": [
     {
-     "anim": "walk",
+     "anim": "skip",
      "count": 6
     },
     {
@@ -67,7 +67,7 @@
    "scale": 5.85,
    "frames": [
     {
-     "anim": "eat",
+     "anim": "skip",
      "count": 2
     },
     {
@@ -108,7 +108,43 @@
      "anim": "crash",
      "count": 6
     }
-   ]
+   ],
+   "normalize": {
+    "target": 46,
+    "refs": [
+     [
+      65.77,
+      56.04,
+      24.4
+     ],
+     [
+      67.79,
+      59.69,
+      28.14
+     ],
+     [
+      71.3,
+      36.49,
+      47.51
+     ],
+     [
+      70.09,
+      67.53,
+      50.07
+     ],
+     [
+      67.47,
+      75.18,
+      38.07
+     ],
+     [
+      56.16,
+      81.05,
+      45.34
+     ]
+    ],
+    "_doc": "eye midpoint x,y and eye distance per frame, measured in art px at scale 3.5"
+   }
   },
   {
    "file": "sheet-play-yarn.jpg",
@@ -141,7 +177,7 @@
      "anim": "stand"
     },
     {
-     "anim": "tail_chase",
+     "anim": "skip",
      "count": 3
     },
     {
@@ -159,6 +195,59 @@
      "anim": "yarn_unwound"
     }
    ]
+  },
+  {
+   "file": "sheet-walk-v2.jpg",
+   "mode": "whitebg",
+   "scale": 8.6,
+   "rowTol": 300,
+   "frames": [
+    {
+     "anim": "walk",
+     "count": 8
+    }
+   ],
+   "whiteMin": 248
+  },
+  {
+   "file": "sheet-eat-v2.jpg",
+   "mode": "whitebg",
+   "scale": 9.0,
+   "rowTol": 300,
+   "bowlMarker": true,
+   "frames": [
+    {
+     "anim": "eat",
+     "count": 6
+    }
+   ],
+   "whiteMin": 248
+  },
+  {
+   "file": "sheet-tail-spin.jpg",
+   "mode": "whitebg",
+   "scale": 8.6,
+   "rowTol": 300,
+   "frames": [
+    {
+     "anim": "tail_chase",
+     "count": 8
+    }
+   ],
+   "whiteMin": 248
+  },
+  {
+   "file": "sheet-tail-side.jpg",
+   "mode": "whitebg",
+   "scale": 9.6,
+   "rowTol": 300,
+   "frames": [
+    {
+     "anim": "tail_catch",
+     "count": 6
+    }
+   ],
+   "whiteMin": 248
   }
  ],
  "animations": {
@@ -183,7 +272,7 @@
    "fps": 2
   },
   "tumble": {
-   "fps": 3.5
+   "fps": 2.5
   },
   "land": {
    "fps": 2,
@@ -214,14 +303,29 @@
    ]
   },
   "eat": {
-   "fps": 3
+   "fps": 1,
+   "loop": false,
+   "durations": [
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    2.0
+   ]
   },
   "purr": {
    "fps": 2
   },
   "startle": {
    "fps": 1,
-   "loop": false
+   "loop": false,
+   "eyes": [
+    16.5,
+    28.2,
+    12.4
+   ],
+   "_doc": "eye midpoint x,y + eye distance, so the crash flight starts seamlessly"
   },
   "bowl_empty": {
    "fps": 0
@@ -251,10 +355,10 @@
    "fps": 1
   },
   "tail_chase": {
-   "fps": 4
+   "fps": 3.5
   },
   "roll": {
-   "fps": 2.2
+   "fps": 1.6
   },
   "zoomies": {
    "fps": 12
@@ -264,6 +368,19 @@
   },
   "yarn_unwound": {
    "fps": 0
+  },
+  "tail_catch": {
+   "fps": 3,
+   "loop": false
   }
- }
+ },
+ "inserts": [
+  {
+   "anim": "tail_chase",
+   "after": 0,
+   "from": "walk",
+   "frame": 0,
+   "_doc": "side view between frame 1 and 2 so the turn does not jump"
+  }
+ ]
 }

@@ -1,66 +1,6 @@
 {
  "cat": "tabby",
  "animations": {
-  "walk": {
-   "frames": [
-    {
-     "file": "walk_0.png",
-     "w": 65,
-     "h": 63,
-     "anchor": [
-      32,
-      63
-     ]
-    },
-    {
-     "file": "walk_1.png",
-     "w": 63,
-     "h": 63,
-     "anchor": [
-      31,
-      63
-     ]
-    },
-    {
-     "file": "walk_2.png",
-     "w": 64,
-     "h": 64,
-     "anchor": [
-      32,
-      64
-     ]
-    },
-    {
-     "file": "walk_3.png",
-     "w": 63,
-     "h": 65,
-     "anchor": [
-      31,
-      65
-     ]
-    },
-    {
-     "file": "walk_4.png",
-     "w": 64,
-     "h": 65,
-     "anchor": [
-      32,
-      65
-     ]
-    },
-    {
-     "file": "walk_5.png",
-     "w": 61,
-     "h": 65,
-     "anchor": [
-      30,
-      65
-     ]
-    }
-   ],
-   "fps": 8,
-   "loop": true
-  },
   "sit": {
    "frames": [
     {
@@ -175,7 +115,7 @@
      ]
     }
    ],
-   "fps": 3.5,
+   "fps": 2.5,
    "loop": true
   },
   "land": {
@@ -298,30 +238,6 @@
    ],
    "loop": true
   },
-  "eat": {
-   "frames": [
-    {
-     "file": "eat_0.png",
-     "w": 86,
-     "h": 60,
-     "anchor": [
-      43,
-      60
-     ]
-    },
-    {
-     "file": "eat_1.png",
-     "w": 82,
-     "h": 60,
-     "anchor": [
-      41,
-      60
-     ]
-    }
-   ],
-   "fps": 3,
-   "loop": true
-  },
   "purr": {
    "frames": [
     {
@@ -359,7 +275,13 @@
     }
    ],
    "fps": 1,
-   "loop": false
+   "loop": false,
+   "eyes": [
+    16.5,
+    28.2,
+    12.4
+   ],
+   "_doc": "eye midpoint x,y + eye distance, so the crash flight starts seamlessly"
   },
   "bowl_empty": {
    "frames": [
@@ -437,57 +359,93 @@
    "frames": [
     {
      "file": "crash_0.png",
-     "w": 135,
-     "h": 130,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      67,
-      130
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 0,
+     "bottom": 245
     },
     {
      "file": "crash_1.png",
-     "w": 134,
-     "h": 142,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      67,
-      142
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 7,
+     "bottom": 240
     },
     {
      "file": "crash_2.png",
-     "w": 139,
-     "h": 115,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      69,
-      115
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 70,
+     "bottom": 181
     },
     {
      "file": "crash_3.png",
-     "w": 131,
-     "h": 129,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      65,
-      129
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 43,
+     "bottom": 161
     },
     {
      "file": "crash_4.png",
-     "w": 129,
-     "h": 123,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      64,
-      123
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 14,
+     "bottom": 162
     },
     {
      "file": "crash_5.png",
-     "w": 112,
-     "h": 84,
+     "w": 253,
+     "h": 245,
      "anchor": [
-      56,
-      84
-     ]
+      124,
+      105
+     ],
+     "ref": [
+      124,
+      105
+     ],
+     "top": 23,
+     "bottom": 108
     }
    ],
    "fps": 2,
@@ -528,7 +486,8 @@
      "anchor": [
       37,
       60
-     ]
+     ],
+     "yarnInFrame": true
     },
     {
      "file": "play_swat_3.png",
@@ -595,7 +554,8 @@
      "anchor": [
       37,
       64
-     ]
+     ],
+     "yarnInFrame": true
     }
    ],
    "fps": 4,
@@ -623,7 +583,8 @@
      "anchor": [
       46,
       49
-     ]
+     ],
+     "yarnInFrame": true
     },
     {
      "file": "play_back_2.png",
@@ -632,7 +593,8 @@
      "anchor": [
       47,
       55
-     ]
+     ],
+     "yarnInFrame": true
     }
    ],
    "fps": 4,
@@ -651,39 +613,6 @@
     }
    ],
    "fps": 1,
-   "loop": true
-  },
-  "tail_chase": {
-   "frames": [
-    {
-     "file": "tail_chase_0.png",
-     "w": 71,
-     "h": 68,
-     "anchor": [
-      35,
-      68
-     ]
-    },
-    {
-     "file": "tail_chase_1.png",
-     "w": 75,
-     "h": 67,
-     "anchor": [
-      37,
-      67
-     ]
-    },
-    {
-     "file": "tail_chase_2.png",
-     "w": 72,
-     "h": 66,
-     "anchor": [
-      36,
-      66
-     ]
-    }
-   ],
-   "fps": 4,
    "loop": true
   },
   "roll": {
@@ -716,7 +645,7 @@
      ]
     }
    ],
-   "fps": 2.2,
+   "fps": 1.6,
    "loop": true
   },
   "zoomies": {
@@ -790,6 +719,324 @@
    ],
    "fps": 0,
    "loop": true
+  },
+  "walk": {
+   "frames": [
+    {
+     "file": "walk_0.png",
+     "w": 75,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_1.png",
+     "w": 74,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_2.png",
+     "w": 75,
+     "h": 63,
+     "anchor": [
+      37,
+      63
+     ]
+    },
+    {
+     "file": "walk_3.png",
+     "w": 74,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_4.png",
+     "w": 75,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_5.png",
+     "w": 74,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_6.png",
+     "w": 75,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    },
+    {
+     "file": "walk_7.png",
+     "w": 75,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ]
+    }
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "eat": {
+   "frames": [
+    {
+     "file": "eat_0.png",
+     "w": 82,
+     "h": 68,
+     "anchor": [
+      41,
+      68
+     ],
+     "bowl": [
+      15,
+      68
+     ]
+    },
+    {
+     "file": "eat_1.png",
+     "w": 82,
+     "h": 68,
+     "anchor": [
+      41,
+      68
+     ],
+     "bowl": [
+      15,
+      68
+     ]
+    },
+    {
+     "file": "eat_2.png",
+     "w": 82,
+     "h": 68,
+     "anchor": [
+      41,
+      68
+     ],
+     "bowl": [
+      15,
+      68
+     ]
+    },
+    {
+     "file": "eat_3.png",
+     "w": 82,
+     "h": 68,
+     "anchor": [
+      41,
+      68
+     ],
+     "bowl": [
+      15,
+      68
+     ]
+    },
+    {
+     "file": "eat_4.png",
+     "w": 82,
+     "h": 68,
+     "anchor": [
+      41,
+      68
+     ],
+     "bowl": [
+      15,
+      68
+     ]
+    },
+    {
+     "file": "eat_5.png",
+     "w": 82,
+     "h": 75,
+     "anchor": [
+      41,
+      75
+     ],
+     "bowl": [
+      15,
+      75
+     ]
+    }
+   ],
+   "fps": 1,
+   "loop": false,
+   "durations": [
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    2.0
+   ]
+  },
+  "tail_chase": {
+   "frames": [
+    {
+     "file": "tail_chase_0.png",
+     "w": 74,
+     "h": 65,
+     "anchor": [
+      37,
+      65
+     ]
+    },
+    {
+     "file": "walk_0.png",
+     "w": 75,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ],
+     "borrowed": "walk 1"
+    },
+    {
+     "file": "tail_chase_1.png",
+     "w": 71,
+     "h": 66,
+     "anchor": [
+      35,
+      66
+     ]
+    },
+    {
+     "file": "tail_chase_2.png",
+     "w": 60,
+     "h": 66,
+     "anchor": [
+      30,
+      66
+     ]
+    },
+    {
+     "file": "tail_chase_3.png",
+     "w": 74,
+     "h": 66,
+     "anchor": [
+      37,
+      66
+     ]
+    },
+    {
+     "file": "tail_chase_4.png",
+     "w": 73,
+     "h": 66,
+     "anchor": [
+      36,
+      66
+     ]
+    },
+    {
+     "file": "tail_chase_5.png",
+     "w": 70,
+     "h": 68,
+     "anchor": [
+      35,
+      68
+     ]
+    },
+    {
+     "file": "tail_chase_6.png",
+     "w": 64,
+     "h": 68,
+     "anchor": [
+      32,
+      68
+     ]
+    },
+    {
+     "file": "tail_chase_7.png",
+     "w": 71,
+     "h": 67,
+     "anchor": [
+      35,
+      67
+     ]
+    }
+   ],
+   "fps": 3.5,
+   "loop": true
+  },
+  "tail_catch": {
+   "frames": [
+    {
+     "file": "tail_catch_0.png",
+     "w": 77,
+     "h": 71,
+     "anchor": [
+      38,
+      71
+     ]
+    },
+    {
+     "file": "tail_catch_1.png",
+     "w": 74,
+     "h": 71,
+     "anchor": [
+      37,
+      71
+     ]
+    },
+    {
+     "file": "tail_catch_2.png",
+     "w": 70,
+     "h": 68,
+     "anchor": [
+      35,
+      68
+     ]
+    },
+    {
+     "file": "tail_catch_3.png",
+     "w": 70,
+     "h": 71,
+     "anchor": [
+      35,
+      71
+     ]
+    },
+    {
+     "file": "tail_catch_4.png",
+     "w": 69,
+     "h": 75,
+     "anchor": [
+      34,
+      75
+     ]
+    },
+    {
+     "file": "tail_catch_5.png",
+     "w": 73,
+     "h": 72,
+     "anchor": [
+      36,
+      72
+     ]
+    }
+   ],
+   "fps": 3,
+   "loop": false
   }
  },
  "images": {}

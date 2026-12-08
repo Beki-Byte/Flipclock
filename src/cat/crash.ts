@@ -1,82 +1,141 @@
-// Timeline of the "cat hits the glass" sequence. The six crash frames alone
-// look like a slideshow, so every frame gets motion on top: the cat flies
-// towards the screen (grows), splats (screen shake), sticks, then slides down.
+// "Cat hits the glass" – choreography for the timer alarm.
+//
+// 1. the cat sleeps, the alarm rings -> startle frame with "!"
+// 2. it shoots up in fright and tumbles uncontrolled towards the screen
+//    (crash frames 1-2), growing smoothly over ~0.6 s, faster and faster
+// 3. impact (frame 3) + screen shake
+// 4. frames 4-6 while it slides down out of the screen
+//
+// All crash frames are pre-aligned by the sprite script: same size, eye
+// midpoint at the same pixel ("ref"). Growing and sliding happen only here,
+// continuously – frame changes only swap the facial expression.
+
+import type { Frame } from './sprites';
+
+export interface CrashSetup {
+  /** screen size in px */
+  W: number;
+  H: number;
+  /** eye midpoint of the startled cat on screen (px) and its eye distance (px) */
+  startX: number;
+  startY: number;
+  startEyeDist: number;
+  /** the 6 crash frames from sprites.json (with ref/top/bottom) */
+  frames: Frame[];
+}
 
 export interface CrashPose {
-  /** index into the crash frames */
+  phase: 'startle' | 'fly' | 'impact' | 'stuck' | 'slide' | 'done';
+  /** crash frame index, or -1 = draw the normal startle sprite */
   frame: number;
-  /** size relative to the final "flat on the glass" size */
+  /** where the eye midpoint (frame.ref) goes, px */
+  x: number;
+  y: number;
+  /** screen px per art px */
   scale: number;
-  /** vertical offset as a fraction of the viewport height (positive = down) */
-  slide: number;
-  /** screen shake offset in px (apply to the whole page) */
+  /** rotation around the eye midpoint, radians */
+  rot: number;
+  /** shake the whole screen by this much */
   shakeX: number;
   shakeY: number;
-  alpha: number;
-  /** true in the moment of impact – play the splat sound here */
+  /** true only in the first frame after the impact – play the splat sound */
   impact: boolean;
-  done: boolean;
+  /** true once the slide started – play the squeak sound while sliding */
+  sliding: boolean;
 }
 
-interface Step {
-  frame: number;
-  dur: number;
-}
+const EYE_DIST = 46; // art px, all crash frames are normalized to this
 
-// seconds per frame
-const STEPS: Step[] = [
-  { frame: 0, dur: 0.32 }, // flying towards the screen
-  { frame: 1, dur: 0.28 }, // paws forward, almost there
-  { frame: 2, dur: 0.9 }, // KLATSCH – squashed on the glass
-  { frame: 3, dur: 0.8 }, // stuck, one eye open
-  { frame: 4, dur: 1.1 }, // dizzy, starts to slide
-  { frame: 5, dur: 1.3 }, // slides out at the bottom
-];
+// timeline in seconds after the alarm
+const T_STARTLE = 0.7;
+const T_FLY = 0.6;
+const T_IMPACT_HOLD = 0.9;
+const T_STUCK = 0.7;
+const T_SLIDE = 2.4;
 
-export const CRASH_DURATION = STEPS.reduce((s, x) => s + x.dur, 0);
-const IMPACT_AT = STEPS[0].dur + STEPS[1].dur;
+export const CRASH_TIMES = {
+  fly: T_STARTLE,
+  impact: T_STARTLE + T_FLY,
+  stuck: T_STARTLE + T_FLY + T_IMPACT_HOLD,
+  slide: T_STARTLE + T_FLY + T_IMPACT_HOLD + T_STUCK,
+  done: T_STARTLE + T_FLY + T_IMPACT_HOLD + T_STUCK + T_SLIDE,
+};
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeIn = (t: number) => t * t;
-const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
+const easeInCubic = (u: number) => u * u * u;
+const easeInQuad = (u: number) => u * u;
+const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
 
-export function crashPose(t: number): CrashPose {
-  let acc = 0;
-  let i = 0;
-  while (i < STEPS.length - 1 && t >= acc + STEPS[i].dur) acc += STEPS[i++].dur;
-  const k = Math.min(1, Math.max(0, (t - acc) / STEPS[i].dur)); // progress in step
+export function makeCrash(setup: CrashSetup) {
+  const { W, H, frames } = setup;
+  const ref = frames[0].ref ?? frames[0].anchor;
+  // how far the content reaches below / above the eye midpoint (art px)
+  const below = frames.map((f) => (f.bottom ?? f.h) - ref[1]);
+  const above = frames.map((f) => ref[1] - (f.top ?? 0));
 
-  let scale = 1;
-  let slide = 0;
-  let alpha = 1;
-  if (i === 0) scale = lerp(0.25, 0.55, easeIn(k));
-  else if (i === 1) scale = lerp(0.55, 1.08, easeIn(k));
-  else if (i === 2) scale = lerp(1.08, 1, easeOut(Math.min(1, k * 4))); // tiny squash bounce
-  else if (i === 3) slide = lerp(0, 0.02, k);
-  else if (i === 4) slide = lerp(0.02, 0.18, easeIn(k));
-  else {
-    slide = lerp(0.18, 0.75, easeIn(k));
-    alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
-  }
+  // size on the glass: the face fills the screen, the cut-off lower edge of
+  // frames 3-5 always stays below the screen edge
+  const minBelow = Math.min(below[2], below[3], below[4]);
+  const s1 = Math.min((W * 0.95) / 200, H / (minBelow + 85));
+  const x1 = W / 2;
+  const y1 = H - minBelow * s1;
+  const s0 = setup.startEyeDist / EYE_DIST;
 
-  // screen shake right after the impact, decaying
-  const since = t - IMPACT_AT;
-  let shakeX = 0;
-  let shakeY = 0;
-  if (since >= 0 && since < 0.4) {
-    const amp = 14 * (1 - since / 0.4);
-    shakeX = Math.sin(since * 90) * amp;
-    shakeY = Math.cos(since * 70) * amp * 0.6;
-  }
+  // the slide ends when even the stars above frame 6 are below the screen
+  const ySlideEnd = H + above[5] * s1 + 10;
+  // frame 6 is only the top of the head: show it once its cut edge is at the bottom
+  const yFrame6 = H - below[5] * s1;
 
-  return {
-    frame: STEPS[i].frame,
-    scale,
-    slide,
-    shakeX,
-    shakeY,
-    alpha,
-    impact: since >= 0 && since < 0.05,
-    done: t >= CRASH_DURATION,
+  return function pose(t: number): CrashPose {
+    const base = { rot: 0, shakeX: 0, shakeY: 0, impact: false, sliding: false };
+
+    if (t < CRASH_TIMES.fly) {
+      // startled: tiny shiver in place
+      const shiver = Math.sin(t * 80) * 1.2;
+      return { ...base, phase: 'startle', frame: -1, x: setup.startX + shiver, y: setup.startY, scale: s0 };
+    }
+
+    if (t < CRASH_TIMES.impact) {
+      const u = clamp01((t - CRASH_TIMES.fly) / T_FLY);
+      const e = easeInCubic(u); // gets faster towards the impact
+      // size: smooth zoom (log-space so it does not look linear)
+      const scale = s0 * Math.pow(s1 / s0, e);
+      // path: shoots up first, then rushes at the glass (quadratic Bezier)
+      const p = 0.35 * u + 0.65 * easeInQuad(u);
+      const cx = setup.startX;
+      const cy = Math.min(setup.startY, y1) - H * 0.35;
+      const x = (1 - p) ** 2 * setup.startX + 2 * (1 - p) * p * cx + p * p * x1;
+      const y = (1 - p) ** 2 * setup.startY + 2 * (1 - p) * p * cy + p * p * y1;
+      // uncontrolled tumbling, settles right before the impact
+      const rot = Math.sin(u * Math.PI * 2.4) * 0.28 * (1 - e);
+      return { ...base, phase: 'fly', frame: u < 0.5 ? 0 : 1, x, y, scale, rot };
+    }
+
+    if (t < CRASH_TIMES.stuck) {
+      const since = t - CRASH_TIMES.impact;
+      const amp = since < 0.45 ? 16 * (1 - since / 0.45) : 0;
+      return {
+        ...base,
+        phase: 'impact',
+        frame: 2,
+        x: x1,
+        y: y1,
+        scale: s1,
+        shakeX: Math.sin(since * 95) * amp,
+        shakeY: Math.cos(since * 70) * amp * 0.6,
+        impact: since < 1 / 60,
+      };
+    }
+
+    if (t < CRASH_TIMES.slide) {
+      return { ...base, phase: 'stuck', frame: 3, x: x1, y: y1, scale: s1 };
+    }
+
+    if (t < CRASH_TIMES.done) {
+      const v = clamp01((t - CRASH_TIMES.slide) / T_SLIDE);
+      const y = y1 + (ySlideEnd - y1) * easeInQuad(v); // starts slowly, then slips away
+      return { ...base, phase: 'slide', frame: y >= yFrame6 ? 5 : 4, x: x1, y, scale: s1, sliding: true };
+    }
+
+    return { ...base, phase: 'done', frame: 5, x: x1, y: ySlideEnd, scale: s1 };
   };
 }

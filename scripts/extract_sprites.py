@@ -258,6 +258,8 @@ def process_cat(cat):
         if len(sprites) != len(names):
             print("   !! count mismatch - check _debug image")
 
+        norm = sheet.get("normalize")
+        pending = []  # frames of a normalized sheet, composed after the loop
         for idx, s in enumerate(sprites):
             anim = names[idx] if idx < len(names) else f"unknown"
             bw, bh = s["box"][2] - s["box"][0], s["box"][3] - s["box"][1]
@@ -267,25 +269,72 @@ def process_cat(cat):
             if anim == "skip" or anim == "unknown":
                 continue
             frames = result["animations"].setdefault(anim, {"frames": [], "fps": None})
-            n = len(frames["frames"])
+            n = len(frames["frames"]) + sum(1 for q in pending if q[3] is frames)
             fname = f"{anim}_{n}.png"
             scale = scales[idx]
-            small, (ox, oy) = downscale(img, s["mask"], s["box"], scale, sheet.get("keepAlpha", False), sheet["mode"] == "whitebg")
+            peel = sheet["mode"] == "whitebg"
+            small, (ox, oy) = downscale(img, s["mask"], s["box"], scale, sheet.get("keepAlpha", False), peel)
+            if norm:
+                # re-render so every frame has the same eye distance, then
+                # remember where the eye midpoint ended up
+                rx, ry, dist = norm["refs"][len(pending)]
+                sx, sy = ox + rx * scale, oy + ry * scale  # ref in sheet pixels
+                sc = scale * dist / norm["target"]
+                small, (ox2, oy2) = downscale(img, s["mask"], s["box"], sc, sheet.get("keepAlpha", False), peel)
+                pending.append((small, ((sx - ox2) / sc, (sy - oy2) / sc), fname, frames))
+                continue
             small.save(dst / fname)
             fr = {"file": fname, "w": small.width, "h": small.height}
             # anchor: bottom centre of the sprite box in art pixels (feet)
             fr["anchor"] = [small.width // 2, small.height]
+            arr = np.array(small)
+            vis = arr[..., 3] > 0
             # loose yarn ball that belonged to this frame -> offset in art px
             for yb in yballs:
-                if yb.get("owner") != idx:
-                    continue
-                if True:
+                if yb.get("owner") == idx:
                     fr["yarn"] = [round((yb["cx"] - ox) / scale), round((yb["cy"] - oy) / scale)]
                     d.ellipse([yb["cx"] - 20, yb["cy"] - 20, yb["cx"] + 20, yb["cy"] + 20], outline=(0, 255, 0, 255), width=4)
+            if sheet.get("stripYarn") and "yarn" not in fr:
+                # the yarn stayed in the picture (paw on it / held) -> hide the physics ball
+                red = vis & (arr[..., 0] > 150) & (arr[..., 0].astype(int) - arr[..., 1] > 70)
+                if red.sum() > 20:
+                    fr["yarnInFrame"] = True
+            if sheet.get("bowlMarker"):
+                # blue bowl in the frame: bottom centre, so the cat can be placed at the clock's bowl
+                blue = vis & (arr[..., 2].astype(int) - arr[..., 0] > 60) & (arr[..., 2] > 140)
+                ys, xs = np.nonzero(blue)
+                if len(xs):
+                    fr["bowl"] = [int(round((xs.min() + xs.max()) / 2)), int(ys.max()) + 1]
             frames["frames"].append(fr)
+
+        if pending:
+            left = max(r[0] for _, r, _, _ in pending)
+            up = max(r[1] for _, r, _, _ in pending)
+            right = max(im.width - r[0] for im, r, _, _ in pending)
+            down = max(im.height - r[1] for im, r, _, _ in pending)
+            W, H = int(np.ceil(left + right)), int(np.ceil(up + down))
+            refx, refy = int(round(left)), int(round(up))
+            for im, (rx, ry), fname, frames in pending:
+                canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                canvas.alpha_composite(im, (int(round(refx - rx)), int(round(refy - ry))))
+                canvas.save(dst / fname)
+                bb = canvas.getbbox() or (0, 0, W, H)
+                # top/bottom of the drawn content: the close-ups are cut off at
+                # the bottom, that edge must stay below the screen edge
+                frames["frames"].append({"file": fname, "w": W, "h": H, "anchor": [refx, refy], "ref": [refx, refy],
+                                         "top": bb[1], "bottom": bb[3]})
+            print(f"   normalized {len(pending)} frames to {W}x{H}, eye midpoint at {refx},{refy}")
+
         for yb in yballs:
             d.rectangle(yb["box"], outline=(0, 255, 0, 255), width=3)
         dbg.convert("RGB").resize((dbg.width // 2, dbg.height // 2)).save(dbg_dir / (Path(sheet["file"]).stem + ".png"))
+
+    # frames borrowed from another animation, e.g. a side-view walk frame
+    # inserted into the tail chase so the turn does not jump
+    for ins in conf.get("inserts", []):
+        src_frame = dict(result["animations"][ins["from"]]["frames"][ins["frame"]])
+        src_frame["borrowed"] = f'{ins["from"]} {ins["frame"] + 1}'
+        result["animations"][ins["anim"]]["frames"].insert(ins["after"] + 1, src_frame)
 
     for anim, meta in conf.get("animations", {}).items():
         if anim in result["animations"]:

@@ -1,7 +1,7 @@
 // Preview page: every animation of the cat, frame strips for checking order,
 // and a small sandbox to throw the yarn ball around.
 import { Animator, drawFrame, loadSpriteSet, steps, type SpriteSet } from '../cat/sprites';
-import { CRASH_DURATION, crashPose } from '../cat/crash';
+import { CRASH_TIMES, makeCrash } from '../cat/crash';
 import { Yarn, type Platform } from '../cat/yarnPhysics';
 
 const LABELS: Record<string, string> = {
@@ -11,7 +11,7 @@ const LABELS: Record<string, string> = {
   groom_paw: 'Putzen: Pfote lecken + Gesicht wischen', groom_fur: 'Putzen: Fell lecken',
   eat: 'Fressen', purr: 'Schnurren (Herzchen)', startle: 'Aufschrecken (!)',
   play_swat: 'Pfote nach Knäuel schlagen', play_pounce: 'Anschleichen + Po-Wackeln + Sprung',
-  play_back: 'Auf dem Rücken mit Knäuel', tail_chase: 'Schwanz jagen', roll: 'Rücken rollen',
+  play_back: 'Auf dem Rücken mit Knäuel', tail_chase: 'Schwanz jagen (Drehung)', tail_catch: 'Schwanz erwischen (neu – wofür?)', roll: 'Rücken rollen',
   zoomies: 'Zoomies', crash: 'Glasscheiben-Crash',
   bowl_empty: 'Napf leer', bowl_full: 'Napf voll', pawprint: 'Pfotenabdrücke',
   yarn_round: 'Wollknäuel rund', yarn_unwound: 'Wollknäuel abgewickelt',
@@ -21,8 +21,8 @@ const SECTIONS: [string, string[]][] = [
   ['Grundbewegung', ['walk', 'stand', 'sit', 'sleep']],
   ['Springen & Fallen', ['crouch', 'jump', 'climb', 'tumble', 'land', 'dizzy']],
   ['Pflege & Gefühle', ['groom_paw', 'groom_fur', 'eat', 'purr', 'startle']],
-  ['Spielen', ['play_swat', 'play_pounce', 'play_back', 'tail_chase', 'roll', 'zoomies']],
-  ['Crash (Vollbild, ~128 px)', ['crash']],
+  ['Spielen', ['play_swat', 'play_pounce', 'play_back', 'tail_chase', 'tail_catch', 'roll', 'zoomies']],
+  ['Timer-Ende: Glasscheiben-Crash', ['crash']],
   ['Gegenstände', ['bowl_empty', 'bowl_full', 'yarn_round', 'yarn_unwound', 'pawprint']],
 ];
 
@@ -68,7 +68,7 @@ function main(set: SpriteSet) {
       const canvas = el('canvas');
       const anim = new Animator(set, name);
       const figures = a.frames.map((f, i) => {
-        const fig = el('figure', {}, frameCanvas(set, f.file, big ? 1 : 2), el('figcaption', {}, `${i + 1} · ${f.w}×${f.h}`));
+        const fig = el('figure', {}, frameCanvas(set, f.file, big ? 1 : 2), el('figcaption', {}, f.borrowed ? `${i + 1} · aus ${f.borrowed.replace('walk', 'Laufen')}` : f.yarnInFrame ? `${i + 1} · Knäuel im Bild` : `${i + 1} · ${f.w}×${f.h}`));
         fig.title = f.file;
         fig.onclick = () => {
           anim.index = i;
@@ -80,7 +80,7 @@ function main(set: SpriteSet) {
       cards.push(card);
       let info = `${a.frames.length} Frame${a.frames.length > 1 ? 's' : ''} · ${a.fps} fps · ${a.loop ? 'Schleife' : 'einmal'}`;
       if (a.sequence) info += ` · Reihenfolge: ${steps(a).map((i) => i + 1).join(' ')}`;
-      if (big) info = `6 Frames · ${CRASH_DURATION.toFixed(1)} s Ablauf mit Heranfliegen, Wackeln und Runterrutschen`;
+      if (big) info = `Schläft → Alarm → Aufschrecken (!) → fliegt trudelnd heran (0,6 s, immer schneller) → Aufprall + Wackeln → klebt → rutscht runter. Gesamt ${(CRASH_TIMES.done + 2.5).toFixed(1)} s, läuft in Schleife. Frames: alle gleich groß, an der Augenmitte ausgerichtet.`;
       grid.append(
         el('section', { className: 'card' + (big ? ' wide' : '') },
           el('h3', {}, LABELS[name] ?? name, el('code', {}, name)),
@@ -143,48 +143,106 @@ function main(set: SpriteSet) {
   requestAnimationFrame(tick);
 }
 
+// Crash scene: a little "screen" with a flip clock, the cat sleeps on a tile,
+// the alarm rings and the crash choreography from crash.ts plays.
+const SCENE_W = 720;
+const SCENE_H = 440;
+const SLEEP_TIME = 2.5;
+
 function drawCrash(c: Card, set: SpriteSet, dt: number) {
-  const a = set.animations.crash;
-  const s = Math.max(1, state.scale - 1);
-  const w = 200 * s;
-  const h = 160 * s;
-  if (c.canvas.width !== w || c.canvas.height !== h) {
-    c.canvas.width = w;
-    c.canvas.height = h;
+  const A = set.animations;
+  if (c.canvas.width !== SCENE_W) {
+    c.canvas.width = SCENE_W;
+    c.canvas.height = SCENE_H;
+    c.canvas.style.width = '100%';
+    c.canvas.style.maxWidth = SCENE_W + 'px';
   }
   const ctx = c.canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, w, h);
-  // the "glass": a dark pane with a faint reflection
-  ctx.fillStyle = '#0d1118';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.15, 0); ctx.lineTo(w * 0.35, 0); ctx.lineTo(w * 0.1, h); ctx.lineTo(-w * 0.1, h);
-  ctx.fill();
-
-  let pose;
-  if (c.pinned != null) {
-    pose = { frame: c.pinned, scale: 1, slide: 0, shakeX: 0, shakeY: 0, alpha: 1, done: false };
-  } else {
-    c.t += dt;
-    pose = crashPose(c.t);
-    if (c.t > CRASH_DURATION + 0.8) c.t = 0;
-  }
-  const f = a.frames[pose.frame];
-  const img = set.images.get(f.file)!;
-  const k = s * pose.scale;
-  const dw = f.w * k;
-  const dh = f.h * k;
-  // flying frames are centred, the "on the glass" frames sit on the bottom edge
-  const x = w / 2 - dw / 2 + pose.shakeX;
-  const yBase = pose.frame < 2 ? h * 0.48 - dh / 2 : h - dh;
-  const y = yBase + pose.slide * h + pose.shakeY;
   ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha = pose.alpha;
-  ctx.drawImage(img, Math.round(x), Math.round(y), Math.round(dw), Math.round(dh));
-  ctx.globalAlpha = 1;
-  c.anim.index = pose.frame;
-  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === pose.frame));
+  const S = 2; // cat size on the clock
+  const feetX = 250;
+  const feetY = 300; // top of the tile
+
+  const startle = A.startle.frames[0];
+  const eyes = A.startle.eyes ?? [startle.anchor[0], startle.anchor[1] / 2, 12];
+  const crash = makeCrash({
+    W: SCENE_W,
+    H: SCENE_H,
+    startX: feetX + (eyes[0] - startle.anchor[0]) * S,
+    startY: feetY + (eyes[1] - startle.anchor[1]) * S,
+    startEyeDist: eyes[2] * S,
+    frames: A.crash.frames,
+  });
+
+  if (c.pinned == null) c.t += dt;
+  const loop = SLEEP_TIME + CRASH_TIMES.done + 1.2;
+  if (c.t > loop) c.t = 0;
+  const tc = c.t - SLEEP_TIME; // time since the alarm
+  const pose = c.pinned != null ? null : tc >= 0 ? crash(tc) : null;
+
+  ctx.save();
+  ctx.clearRect(0, 0, SCENE_W, SCENE_H);
+  if (pose) ctx.translate(Math.round(pose.shakeX), Math.round(pose.shakeY));
+  // screen + clock
+  ctx.fillStyle = '#0b0d12';
+  ctx.fillRect(-20, -20, SCENE_W + 40, SCENE_H + 40);
+  const tiles = ['0', '7', '3', '0'];
+  tiles.forEach((d, i) => {
+    const x = 150 + i * 110 + (i > 1 ? 30 : 0);
+    ctx.fillStyle = '#16181d';
+    ctx.fillRect(x, feetY, 96, 120);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x, feetY + 59, 96, 2);
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = 'bold 84px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(d, x + 48, feetY + 90);
+  });
+  // the cat on the clock
+  if (!pose) {
+    const sleep = A.sleep.frames[Math.floor(c.t / 1.4) % A.sleep.frames.length];
+    drawFrame(ctx, set, sleep, feetX, feetY, S);
+    ctx.fillStyle = '#9aa0aa';
+    ctx.font = '20px system-ui';
+    ctx.fillText('z', feetX + 50, feetY - 70 - (c.t % 1.5) * 10);
+  } else if (pose.frame < 0) {
+    drawFrame(ctx, set, startle, feetX + (pose.x - crashStartX(feetX, startle, eyes, S)), feetY, S);
+  }
+  // alarm text
+  if (tc >= 0 && tc < CRASH_TIMES.impact + 0.6 && Math.floor(tc * 8) % 2 === 0) {
+    ctx.fillStyle = '#ff5a5a';
+    ctx.font = 'bold 30px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('⏰ RRRING!', 560, 260);
+  }
+  // the flying / squashed cat
+  if (pose && pose.frame >= 0 && pose.phase !== 'done') {
+    const f = A.crash.frames[pose.frame];
+    const img = set.images.get(f.file)!;
+    const ref = f.ref ?? f.anchor;
+    ctx.save();
+    ctx.translate(pose.x, pose.y);
+    ctx.rotate(pose.rot);
+    ctx.drawImage(img, -ref[0] * pose.scale, -ref[1] * pose.scale, f.w * pose.scale, f.h * pose.scale);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // pinned frame: show it alone, aligned
+  if (c.pinned != null) {
+    const f = A.crash.frames[c.pinned];
+    const img = set.images.get(f.file)!;
+    ctx.fillStyle = 'rgba(11,13,18,0.85)';
+    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+    const k = Math.min(SCENE_W / f.w, SCENE_H / f.h);
+    ctx.drawImage(img, (SCENE_W - f.w * k) / 2, (SCENE_H - f.h * k) / 2, f.w * k, f.h * k);
+  }
+  const shown = pose ? pose.frame : -2;
+  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === (c.pinned ?? shown)));
+}
+
+function crashStartX(feetX: number, f: { anchor: [number, number] }, eyes: number[], S: number) {
+  return feetX + (eyes[0] - f.anchor[0]) * S;
 }
 
 function drawCard(c: Card, set: SpriteSet, dt: number, yarnImg: HTMLImageElement) {

@@ -9,6 +9,16 @@ export interface Frame {
   anchor: [number, number];
   /** centre of the (cut out) yarn ball in this frame, art pixels – the physics ball goes here */
   yarn?: [number, number];
+  /** the yarn is drawn inside this frame (paw on it / held) – hide the physics ball */
+  yarnInFrame?: boolean;
+  /** bottom centre of the bowl drawn in this frame (eat), art px */
+  bowl?: [number, number];
+  /** crash frames: eye midpoint all frames are aligned on, and content top/bottom */
+  ref?: [number, number];
+  top?: number;
+  bottom?: number;
+  /** frame borrowed from another animation, e.g. "walk 1" */
+  borrowed?: string;
 }
 
 export interface Animation {
@@ -19,6 +29,8 @@ export interface Animation {
   sequence?: number[];
   /** optional seconds per step of the sequence (overrides fps) */
   durations?: number[];
+  /** eye midpoint x,y and eye distance in art px (startle -> crash hand-over) */
+  eyes?: [number, number, number];
 }
 
 export function steps(a: Animation): number[] {
