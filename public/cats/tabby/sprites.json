@@ -1,0 +1,789 @@
+{
+ "cat": "tabby",
+ "animations": {
+  "walk": {
+   "frames": [
+    {
+     "file": "walk_0.png",
+     "w": 65,
+     "h": 63,
+     "anchor": [
+      32,
+      63
+     ]
+    },
+    {
+     "file": "walk_1.png",
+     "w": 63,
+     "h": 63,
+     "anchor": [
+      31,
+      63
+     ]
+    },
+    {
+     "file": "walk_2.png",
+     "w": 64,
+     "h": 64,
+     "anchor": [
+      32,
+      64
+     ]
+    },
+    {
+     "file": "walk_3.png",
+     "w": 63,
+     "h": 65,
+     "anchor": [
+      31,
+      65
+     ]
+    },
+    {
+     "file": "walk_4.png",
+     "w": 64,
+     "h": 65,
+     "anchor": [
+      32,
+      65
+     ]
+    },
+    {
+     "file": "walk_5.png",
+     "w": 61,
+     "h": 65,
+     "anchor": [
+      30,
+      65
+     ]
+    }
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "sit": {
+   "frames": [
+    {
+     "file": "sit_0.png",
+     "w": 67,
+     "h": 71,
+     "anchor": [
+      33,
+      71
+     ]
+    },
+    {
+     "file": "sit_1.png",
+     "w": 71,
+     "h": 71,
+     "anchor": [
+      35,
+      71
+     ]
+    }
+   ],
+   "fps": 1,
+   "loop": true
+  },
+  "sleep": {
+   "frames": [
+    {
+     "file": "sleep_0.png",
+     "w": 88,
+     "h": 51,
+     "anchor": [
+      44,
+      51
+     ]
+    },
+    {
+     "file": "sleep_1.png",
+     "w": 88,
+     "h": 52,
+     "anchor": [
+      44,
+      52
+     ]
+    }
+   ],
+   "fps": 0.7,
+   "loop": true
+  },
+  "crouch": {
+   "frames": [
+    {
+     "file": "crouch_0.png",
+     "w": 61,
+     "h": 62,
+     "anchor": [
+      30,
+      62
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": false
+  },
+  "jump": {
+   "frames": [
+    {
+     "file": "jump_0.png",
+     "w": 64,
+     "h": 73,
+     "anchor": [
+      32,
+      73
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": false
+  },
+  "climb": {
+   "frames": [
+    {
+     "file": "climb_0.png",
+     "w": 66,
+     "h": 73,
+     "anchor": [
+      33,
+      73
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": true
+  },
+  "tumble": {
+   "frames": [
+    {
+     "file": "tumble_0.png",
+     "w": 57,
+     "h": 50,
+     "anchor": [
+      28,
+      50
+     ]
+    },
+    {
+     "file": "tumble_1.png",
+     "w": 58,
+     "h": 48,
+     "anchor": [
+      29,
+      48
+     ]
+    }
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "land": {
+   "frames": [
+    {
+     "file": "land_0.png",
+     "w": 63,
+     "h": 60,
+     "anchor": [
+      31,
+      60
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": false
+  },
+  "dizzy": {
+   "frames": [
+    {
+     "file": "dizzy_0.png",
+     "w": 64,
+     "h": 79,
+     "anchor": [
+      32,
+      79
+     ]
+    }
+   ],
+   "fps": 1,
+   "loop": true
+  },
+  "groom_paw": {
+   "frames": [
+    {
+     "file": "groom_paw_0.png",
+     "w": 54,
+     "h": 65,
+     "anchor": [
+      27,
+      65
+     ]
+    },
+    {
+     "file": "groom_paw_1.png",
+     "w": 53,
+     "h": 65,
+     "anchor": [
+      26,
+      65
+     ]
+    },
+    {
+     "file": "groom_paw_2.png",
+     "w": 49,
+     "h": 64,
+     "anchor": [
+      24,
+      64
+     ]
+    },
+    {
+     "file": "groom_paw_3.png",
+     "w": 56,
+     "h": 65,
+     "anchor": [
+      28,
+      65
+     ]
+    }
+   ],
+   "fps": 3,
+   "loop": true
+  },
+  "groom_fur": {
+   "frames": [
+    {
+     "file": "groom_fur_0.png",
+     "w": 55,
+     "h": 60,
+     "anchor": [
+      27,
+      60
+     ]
+    },
+    {
+     "file": "groom_fur_1.png",
+     "w": 57,
+     "h": 57,
+     "anchor": [
+      28,
+      57
+     ]
+    },
+    {
+     "file": "groom_fur_2.png",
+     "w": 59,
+     "h": 60,
+     "anchor": [
+      29,
+      60
+     ]
+    }
+   ],
+   "fps": 3,
+   "loop": true
+  },
+  "eat": {
+   "frames": [
+    {
+     "file": "eat_0.png",
+     "w": 86,
+     "h": 60,
+     "anchor": [
+      43,
+      60
+     ]
+    },
+    {
+     "file": "eat_1.png",
+     "w": 82,
+     "h": 60,
+     "anchor": [
+      41,
+      60
+     ]
+    }
+   ],
+   "fps": 3,
+   "loop": true
+  },
+  "purr": {
+   "frames": [
+    {
+     "file": "purr_0.png",
+     "w": 57,
+     "h": 64,
+     "anchor": [
+      28,
+      64
+     ]
+    },
+    {
+     "file": "purr_1.png",
+     "w": 60,
+     "h": 63,
+     "anchor": [
+      30,
+      63
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": true
+  },
+  "startle": {
+   "frames": [
+    {
+     "file": "startle_0.png",
+     "w": 68,
+     "h": 71,
+     "anchor": [
+      34,
+      71
+     ]
+    }
+   ],
+   "fps": 1,
+   "loop": false
+  },
+  "bowl_empty": {
+   "frames": [
+    {
+     "file": "bowl_empty_0.png",
+     "w": 30,
+     "h": 20,
+     "anchor": [
+      15,
+      20
+     ]
+    }
+   ],
+   "fps": 0,
+   "loop": true
+  },
+  "bowl_full": {
+   "frames": [
+    {
+     "file": "bowl_full_0.png",
+     "w": 32,
+     "h": 23,
+     "anchor": [
+      16,
+      23
+     ]
+    }
+   ],
+   "fps": 0,
+   "loop": true
+  },
+  "pawprint": {
+   "frames": [
+    {
+     "file": "pawprint_0.png",
+     "w": 48,
+     "h": 48,
+     "anchor": [
+      24,
+      48
+     ]
+    },
+    {
+     "file": "pawprint_1.png",
+     "w": 36,
+     "h": 41,
+     "anchor": [
+      18,
+      41
+     ]
+    },
+    {
+     "file": "pawprint_2.png",
+     "w": 44,
+     "h": 46,
+     "anchor": [
+      22,
+      46
+     ]
+    },
+    {
+     "file": "pawprint_3.png",
+     "w": 32,
+     "h": 31,
+     "anchor": [
+      16,
+      31
+     ]
+    }
+   ],
+   "fps": 0,
+   "loop": true
+  },
+  "crash": {
+   "frames": [
+    {
+     "file": "crash_0.png",
+     "w": 135,
+     "h": 130,
+     "anchor": [
+      67,
+      130
+     ]
+    },
+    {
+     "file": "crash_1.png",
+     "w": 134,
+     "h": 142,
+     "anchor": [
+      67,
+      142
+     ]
+    },
+    {
+     "file": "crash_2.png",
+     "w": 139,
+     "h": 115,
+     "anchor": [
+      69,
+      115
+     ]
+    },
+    {
+     "file": "crash_3.png",
+     "w": 131,
+     "h": 129,
+     "anchor": [
+      65,
+      129
+     ]
+    },
+    {
+     "file": "crash_4.png",
+     "w": 129,
+     "h": 123,
+     "anchor": [
+      64,
+      123
+     ]
+    },
+    {
+     "file": "crash_5.png",
+     "w": 112,
+     "h": 84,
+     "anchor": [
+      56,
+      84
+     ]
+    }
+   ],
+   "fps": 2,
+   "loop": false
+  },
+  "play_swat": {
+   "frames": [
+    {
+     "file": "play_swat_0.png",
+     "w": 72,
+     "h": 64,
+     "anchor": [
+      36,
+      64
+     ],
+     "yarn": [
+      74,
+      57
+     ]
+    },
+    {
+     "file": "play_swat_1.png",
+     "w": 73,
+     "h": 63,
+     "anchor": [
+      36,
+      63
+     ],
+     "yarn": [
+      72,
+      56
+     ]
+    },
+    {
+     "file": "play_swat_2.png",
+     "w": 75,
+     "h": 60,
+     "anchor": [
+      37,
+      60
+     ],
+     "yarn": [
+      -21,
+      53
+     ]
+    },
+    {
+     "file": "play_swat_3.png",
+     "w": 72,
+     "h": 61,
+     "anchor": [
+      36,
+      61
+     ],
+     "yarn": [
+      76,
+      55
+     ]
+    }
+   ],
+   "fps": 6,
+   "loop": false
+  },
+  "play_pounce": {
+   "frames": [
+    {
+     "file": "play_pounce_0.png",
+     "w": 72,
+     "h": 52,
+     "anchor": [
+      36,
+      52
+     ],
+     "yarn": [
+      77,
+      47
+     ]
+    },
+    {
+     "file": "play_pounce_1.png",
+     "w": 73,
+     "h": 67,
+     "anchor": [
+      36,
+      67
+     ],
+     "yarn": [
+      -15,
+      61
+     ]
+    },
+    {
+     "file": "play_pounce_2.png",
+     "w": 83,
+     "h": 58,
+     "anchor": [
+      41,
+      58
+     ],
+     "yarn": [
+      83,
+      59
+     ]
+    },
+    {
+     "file": "play_pounce_3.png",
+     "w": 74,
+     "h": 64,
+     "anchor": [
+      37,
+      64
+     ],
+     "yarn": [
+      -19,
+      58
+     ]
+    }
+   ],
+   "fps": 4,
+   "loop": false
+  },
+  "play_back": {
+   "frames": [
+    {
+     "file": "play_back_0.png",
+     "w": 98,
+     "h": 42,
+     "anchor": [
+      49,
+      42
+     ],
+     "yarn": [
+      49,
+      -10
+     ]
+    },
+    {
+     "file": "play_back_1.png",
+     "w": 93,
+     "h": 49,
+     "anchor": [
+      46,
+      49
+     ]
+    },
+    {
+     "file": "play_back_2.png",
+     "w": 94,
+     "h": 55,
+     "anchor": [
+      47,
+      55
+     ]
+    }
+   ],
+   "fps": 4,
+   "loop": true
+  },
+  "stand": {
+   "frames": [
+    {
+     "file": "stand_0.png",
+     "w": 68,
+     "h": 70,
+     "anchor": [
+      34,
+      70
+     ]
+    }
+   ],
+   "fps": 1,
+   "loop": true
+  },
+  "tail_chase": {
+   "frames": [
+    {
+     "file": "tail_chase_0.png",
+     "w": 71,
+     "h": 68,
+     "anchor": [
+      35,
+      68
+     ]
+    },
+    {
+     "file": "tail_chase_1.png",
+     "w": 75,
+     "h": 67,
+     "anchor": [
+      37,
+      67
+     ]
+    },
+    {
+     "file": "tail_chase_2.png",
+     "w": 72,
+     "h": 66,
+     "anchor": [
+      36,
+      66
+     ]
+    }
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "roll": {
+   "frames": [
+    {
+     "file": "roll_0.png",
+     "w": 97,
+     "h": 52,
+     "anchor": [
+      48,
+      52
+     ]
+    },
+    {
+     "file": "roll_1.png",
+     "w": 103,
+     "h": 54,
+     "anchor": [
+      51,
+      54
+     ]
+    },
+    {
+     "file": "roll_2.png",
+     "w": 99,
+     "h": 54,
+     "anchor": [
+      49,
+      54
+     ]
+    }
+   ],
+   "fps": 4,
+   "loop": true
+  },
+  "zoomies": {
+   "frames": [
+    {
+     "file": "zoomies_0.png",
+     "w": 80,
+     "h": 48,
+     "anchor": [
+      40,
+      48
+     ]
+    },
+    {
+     "file": "zoomies_1.png",
+     "w": 83,
+     "h": 47,
+     "anchor": [
+      41,
+      47
+     ]
+    },
+    {
+     "file": "zoomies_2.png",
+     "w": 82,
+     "h": 49,
+     "anchor": [
+      41,
+      49
+     ]
+    },
+    {
+     "file": "zoomies_3.png",
+     "w": 82,
+     "h": 51,
+     "anchor": [
+      41,
+      51
+     ]
+    }
+   ],
+   "fps": 12,
+   "loop": true
+  },
+  "yarn_round": {
+   "frames": [
+    {
+     "file": "yarn_round_0.png",
+     "w": 25,
+     "h": 25,
+     "anchor": [
+      12,
+      25
+     ]
+    }
+   ],
+   "fps": 0,
+   "loop": true
+  },
+  "yarn_unwound": {
+   "frames": [
+    {
+     "file": "yarn_unwound_0.png",
+     "w": 56,
+     "h": 28,
+     "anchor": [
+      28,
+      28
+     ]
+    }
+   ],
+   "fps": 0,
+   "loop": true
+  }
+ },
+ "images": {}
+}

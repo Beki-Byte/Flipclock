@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprite-Vorschau – Uhr-Katze</title>
+  <style>
+    :root { --bg: #15171c; --card: #1f232b; --fg: #e8e6e1; --muted: #9aa0aa; --accent: #ffd23f; }
+    body[data-bg="light"] { --bg: #eceae4; --card: #fff; --fg: #222; --muted: #666; }
+    body[data-bg="board"] { --bg: #050505; --card: #101010; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+             padding: 12px 18px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px);
+             border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
+    header h1 { font-size: 17px; margin: 0 12px 0 0; }
+    .group { display: flex; gap: 4px; align-items: center; }
+    .group span { color: var(--muted); margin-right: 4px; }
+    button { background: var(--card); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent);
+             border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { background: var(--accent); color: #111; border-color: var(--accent); }
+    label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+    main { padding: 18px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    h2.section { grid-column: 1 / -1; margin: 18px 0 0; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .card { background: var(--card); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .card.wide { grid-column: 1 / -1; }
+    .card h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+    .card h3 code { color: var(--muted); font-weight: normal; font-size: 12px; }
+    .stage { display: grid; place-items: center; min-height: 120px; }
+    canvas { image-rendering: pixelated; max-width: 100%; height: auto; }
+    .strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .strip figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+                    padding: 4px; border-radius: 6px; border: 1px solid transparent; }
+    .strip figure.active { border-color: var(--accent); }
+    .strip figcaption { font-size: 11px; color: var(--muted); }
+    .meta { font-size: 12px; color: var(--muted); }
+    #physics { width: 100%; height: 360px !important; background: #0b0b0b; border-radius: 8px; touch-action: none; cursor: grab; }
+    .error { color: #ff6b6b; padding: 20px; }
+  </style>
+</head>
+<body data-bg="dark">
+  <header>
+    <h1>🐈 Sprite-Vorschau</h1>
+    <div class="group" id="scale"><span>Größe</span></div>
+    <div class="group" id="bg"><span>Hintergrund</span></div>
+    <label><input type="checkbox" id="showYarn" checked /> Knäuel-Position zeigen</label>
+    <label><input type="checkbox" id="showAnchor" /> Fußpunkt zeigen</label>
+    <button id="pause">⏸ Pause</button>
+  </header>
+  <main id="grid"></main>
+  <script type="module" src="../src/preview/sprites.ts"></script>
+</body>
+</html>
