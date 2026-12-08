@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 
-// GitHub Pages serves the app at https://beki-byte.github.io/flipclock/
+// Relative base: works on GitHub Pages no matter how the repo name is
+// spelled in the URL (/Flipclock/ or /flipclock/) and on any other host.
 export default defineConfig({
-  base: '/flipclock/',
+  base: './',
   build: {
     rollupOptions: {
       input: {

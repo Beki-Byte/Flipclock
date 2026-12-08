@@ -1,4 +1,5 @@
 // Loading and playing the cat sprite sets produced by scripts/extract_sprites.py
+import { asset } from '../lib/paths';
 
 export interface Frame {
   file: string;
@@ -32,7 +33,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function loadSpriteSet(cat: string): Promise<SpriteSet> {
-  const base = `${import.meta.env.BASE_URL}cats/${cat}/`;
+  const base = asset(`cats/${cat}/`);
   const res = await fetch(`${base}sprites.json`);
   if (!res.ok) throw new Error(`sprites.json für "${cat}" fehlt`);
   const data = (await res.json()) as { cat: string; animations: Record<string, Animation> };
