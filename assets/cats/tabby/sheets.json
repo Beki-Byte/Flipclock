@@ -193,6 +193,9 @@
    "fps": 1
   },
   "groom_paw": {
+   "fps": 3
+  },
+  "groom_fur": {
    "fps": 3,
    "sequence": [
     0,
@@ -209,9 +212,6 @@
     1,
     2
    ]
-  },
-  "groom_fur": {
-   "fps": 3
   },
   "eat": {
    "fps": 3
