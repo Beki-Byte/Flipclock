@@ -1,6 +1,7 @@
 // Preview page: every animation of the cat, frame strips for checking order,
 // and a small sandbox to throw the yarn ball around.
-import { Animator, drawFrame, loadSpriteSet, type SpriteSet } from '../cat/sprites';
+import { Animator, drawFrame, loadSpriteSet, steps, type SpriteSet } from '../cat/sprites';
+import { CRASH_DURATION, crashPose } from '../cat/crash';
 import { Yarn, type Platform } from '../cat/yarnPhysics';
 
 const LABELS: Record<string, string> = {
@@ -35,6 +36,7 @@ interface Card {
   big: boolean;
   pinned: number | null;
   hold: number;
+  t: number;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -74,9 +76,11 @@ function main(set: SpriteSet) {
         };
         return fig;
       });
-      const card: Card = { name, anim, canvas, figures, big, pinned: null, hold: 0 };
+      const card: Card = { name, anim, canvas, figures, big, pinned: null, hold: 0, t: 0 };
       cards.push(card);
-      const info = `${a.frames.length} Frame${a.frames.length > 1 ? 's' : ''} · ${a.fps} fps · ${a.loop ? 'Schleife' : 'einmal'}`;
+      let info = `${a.frames.length} Frame${a.frames.length > 1 ? 's' : ''} · ${a.fps} fps · ${a.loop ? 'Schleife' : 'einmal'}`;
+      if (a.sequence) info += ` · Reihenfolge: ${steps(a).map((i) => i + 1).join(' ')}`;
+      if (big) info = `6 Frames · ${CRASH_DURATION.toFixed(1)} s Ablauf mit Heranfliegen, Wackeln und Runterrutschen`;
       grid.append(
         el('section', { className: 'card' + (big ? ' wide' : '') },
           el('h3', {}, LABELS[name] ?? name, el('code', {}, name)),
@@ -139,7 +143,52 @@ function main(set: SpriteSet) {
   requestAnimationFrame(tick);
 }
 
+function drawCrash(c: Card, set: SpriteSet, dt: number) {
+  const a = set.animations.crash;
+  const s = Math.max(1, state.scale - 1);
+  const w = 200 * s;
+  const h = 160 * s;
+  if (c.canvas.width !== w || c.canvas.height !== h) {
+    c.canvas.width = w;
+    c.canvas.height = h;
+  }
+  const ctx = c.canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+  // the "glass": a dark pane with a faint reflection
+  ctx.fillStyle = '#0d1118';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.15, 0); ctx.lineTo(w * 0.35, 0); ctx.lineTo(w * 0.1, h); ctx.lineTo(-w * 0.1, h);
+  ctx.fill();
+
+  let pose;
+  if (c.pinned != null) {
+    pose = { frame: c.pinned, scale: 1, slide: 0, shakeX: 0, shakeY: 0, alpha: 1, done: false };
+  } else {
+    c.t += dt;
+    pose = crashPose(c.t);
+    if (c.t > CRASH_DURATION + 0.8) c.t = 0;
+  }
+  const f = a.frames[pose.frame];
+  const img = set.images.get(f.file)!;
+  const k = s * pose.scale;
+  const dw = f.w * k;
+  const dh = f.h * k;
+  // flying frames are centred, the "on the glass" frames sit on the bottom edge
+  const x = w / 2 - dw / 2 + pose.shakeX;
+  const yBase = pose.frame < 2 ? h * 0.48 - dh / 2 : h - dh;
+  const y = yBase + pose.slide * h + pose.shakeY;
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = pose.alpha;
+  ctx.drawImage(img, Math.round(x), Math.round(y), Math.round(dw), Math.round(dh));
+  ctx.globalAlpha = 1;
+  c.anim.index = pose.frame;
+  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === pose.frame));
+}
+
 function drawCard(c: Card, set: SpriteSet, dt: number, yarnImg: HTMLImageElement) {
+  if (c.name === 'crash') return drawCrash(c, set, dt);
   const a = set.animations[c.name];
   if (c.pinned == null) {
     c.anim.update(dt);

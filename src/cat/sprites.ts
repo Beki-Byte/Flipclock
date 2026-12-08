@@ -15,6 +15,14 @@ export interface Animation {
   frames: Frame[];
   fps: number;
   loop: boolean;
+  /** optional play order of frame indices, e.g. [0,1,0,1,2] – default: 0..n-1 */
+  sequence?: number[];
+  /** optional seconds per step of the sequence (overrides fps) */
+  durations?: number[];
+}
+
+export function steps(a: Animation): number[] {
+  return a.sequence ?? a.frames.map((_, i) => i);
 }
 
 export interface SpriteSet {
@@ -46,7 +54,8 @@ export async function loadSpriteSet(cat: string): Promise<SpriteSet> {
 /** Plays one animation of a sprite set; call update(dt) every tick. */
 export class Animator {
   name: string;
-  index = 0;
+  /** position in the play sequence */
+  pos = 0;
   done = false;
   speed = 1;
   private t = 0;
@@ -59,6 +68,18 @@ export class Animator {
     return this.set.animations[this.name];
   }
 
+  /** index into animation.frames of the frame shown now */
+  get index(): number {
+    return steps(this.animation)[this.pos];
+  }
+
+  /** jump to the first step that shows frame i */
+  set index(i: number) {
+    const p = steps(this.animation).indexOf(i);
+    this.pos = p < 0 ? 0 : p;
+    this.t = 0;
+  }
+
   get frame(): Frame {
     return this.animation.frames[this.index];
   }
@@ -66,20 +87,24 @@ export class Animator {
   play(name: string, restart = false): void {
     if (name === this.name && !restart) return;
     this.name = name;
-    this.index = 0;
+    this.pos = 0;
     this.t = 0;
     this.done = false;
   }
 
+  private stepTime(a: Animation): number {
+    return a.durations?.[this.pos] ?? (a.fps > 0 ? 1 / a.fps : Infinity);
+  }
+
   update(dt: number): void {
     const a = this.animation;
-    if (a.fps <= 0 || a.frames.length < 2 || this.done) return;
+    const n = steps(a).length;
+    if (n < 2 || this.done || (a.fps <= 0 && !a.durations)) return;
     this.t += dt * this.speed;
-    const step = 1 / a.fps;
-    while (this.t >= step) {
-      this.t -= step;
-      if (this.index < a.frames.length - 1) this.index++;
-      else if (a.loop) this.index = 0;
+    while (this.t >= this.stepTime(a)) {
+      this.t -= this.stepTime(a);
+      if (this.pos < n - 1) this.pos++;
+      else if (a.loop) this.pos = 0;
       else {
         this.done = true;
         break;

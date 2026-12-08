@@ -235,6 +235,17 @@ def process_cat(cat):
         sprites, yballs = find_sprites(img, fg, sheet)
         sprites = order_rows(sprites, sheet.get("rowTol", 120))
 
+        def gap(a, b):
+            dx = max(b[0] - a[2], a[0] - b[2], 0)
+            dy = max(b[1] - a[3], a[1] - b[3], 0)
+            return (dx * dx + dy * dy) ** 0.5
+
+        for yb in yballs:
+            dists = [gap(sp["box"], yb["box"]) for sp in sprites]
+            best = int(np.argmin(dists)) if dists else -1
+            if best >= 0 and dists[best] <= 150:
+                yb["owner"] = best
+
         names, scales = [], []
         for entry in sheet["frames"]:
             names += [entry["anim"]] * entry.get("count", 1)
@@ -266,8 +277,9 @@ def process_cat(cat):
             fr["anchor"] = [small.width // 2, small.height]
             # loose yarn ball that belonged to this frame -> offset in art px
             for yb in yballs:
-                bx0, by0, bx1, by1 = s["box"]
-                if bx0 - 150 <= yb["cx"] <= bx1 + 150 and by0 - 150 <= yb["cy"] <= by1 + 150:
+                if yb.get("owner") != idx:
+                    continue
+                if True:
                     fr["yarn"] = [round((yb["cx"] - ox) / scale), round((yb["cy"] - oy) / scale)]
                     d.ellipse([yb["cx"] - 20, yb["cy"] - 20, yb["cx"] + 20, yb["cy"] + 20], outline=(0, 255, 0, 255), width=4)
             frames["frames"].append(fr)

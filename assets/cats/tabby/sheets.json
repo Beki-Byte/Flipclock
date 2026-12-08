@@ -1,33 +1,269 @@
 {
  "_doc": "scale = source pixels per art pixel. Target: walking cat ~64 px high, crash ~128 px. Frames are read row by row, left to right.",
  "sheets": [
-  {"file": "sheet-walk-sit-sleep.png", "mode": "alpha", "scale": 3.6,
-   "frames": [{"anim": "walk", "count": 6}, {"anim": "sit", "count": 2}, {"anim": "sleep", "count": 2}]},
-  {"file": "sheet-jump-fall-dizzy.png", "mode": "alpha", "scale": 5.1,
-   "frames": [{"anim": "crouch"}, {"anim": "jump"}, {"anim": "climb"}, {"anim": "tumble", "count": 2}, {"anim": "land"}, {"anim": "dizzy"}]},
-  {"file": "sheet-groom.png", "mode": "alpha", "scale": 6.3,
-   "frames": [{"anim": "groom_paw", "count": 4}, {"anim": "groom_fur", "count": 3}]},
-  {"file": "sheet-eat-purr-startle.png", "mode": "alpha", "scale": 5.85,
-   "frames": [{"anim": "eat", "count": 2}, {"anim": "purr", "count": 2}, {"anim": "startle"}]},
-  {"file": "sheet-extras.png", "mode": "alpha", "scale": 11, "minArea": 3000,
-   "frames": [{"anim": "bowl_empty"}, {"anim": "bowl_full"}, {"anim": "pawprint", "count": 4, "scale": 3.5}]},
-  {"file": "sheet-crash.png", "mode": "alpha", "scale": 3.5, "attach": 120,
-   "frames": [{"anim": "crash", "count": 6}]},
-  {"file": "sheet-play-yarn.jpg", "mode": "whitebg", "scale": 6.0, "stripYarn": true, "rowTol": 200,
-   "frames": [{"anim": "play_swat", "count": 4}, {"anim": "play_pounce", "count": 4}, {"anim": "play_back", "count": 3}]},
-  {"file": "sheet-play-zoomies.jpg", "mode": "whitebg", "scale": 6.3, "rowTol": 200,
-   "frames": [{"anim": "stand"}, {"anim": "tail_chase", "count": 3}, {"anim": "roll", "count": 3}, {"anim": "zoomies", "count": 4}, {"anim": "yarn_round"}, {"anim": "yarn_unwound"}]}
+  {
+   "file": "sheet-walk-sit-sleep.png",
+   "mode": "alpha",
+   "scale": 3.6,
+   "frames": [
+    {
+     "anim": "walk",
+     "count": 6
+    },
+    {
+     "anim": "sit",
+     "count": 2
+    },
+    {
+     "anim": "sleep",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "file": "sheet-jump-fall-dizzy.png",
+   "mode": "alpha",
+   "scale": 5.1,
+   "frames": [
+    {
+     "anim": "crouch"
+    },
+    {
+     "anim": "jump"
+    },
+    {
+     "anim": "climb"
+    },
+    {
+     "anim": "tumble",
+     "count": 2
+    },
+    {
+     "anim": "land"
+    },
+    {
+     "anim": "dizzy"
+    }
+   ]
+  },
+  {
+   "file": "sheet-groom.png",
+   "mode": "alpha",
+   "scale": 6.3,
+   "frames": [
+    {
+     "anim": "groom_paw",
+     "count": 4
+    },
+    {
+     "anim": "groom_fur",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "file": "sheet-eat-purr-startle.png",
+   "mode": "alpha",
+   "scale": 5.85,
+   "frames": [
+    {
+     "anim": "eat",
+     "count": 2
+    },
+    {
+     "anim": "purr",
+     "count": 2
+    },
+    {
+     "anim": "startle"
+    }
+   ]
+  },
+  {
+   "file": "sheet-extras.png",
+   "mode": "alpha",
+   "scale": 11,
+   "minArea": 3000,
+   "frames": [
+    {
+     "anim": "bowl_empty"
+    },
+    {
+     "anim": "bowl_full"
+    },
+    {
+     "anim": "pawprint",
+     "count": 4,
+     "scale": 3.5
+    }
+   ]
+  },
+  {
+   "file": "sheet-crash.png",
+   "mode": "alpha",
+   "scale": 3.5,
+   "attach": 120,
+   "frames": [
+    {
+     "anim": "crash",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "file": "sheet-play-yarn.jpg",
+   "mode": "whitebg",
+   "scale": 6.0,
+   "stripYarn": true,
+   "rowTol": 200,
+   "frames": [
+    {
+     "anim": "play_swat",
+     "count": 4
+    },
+    {
+     "anim": "play_pounce",
+     "count": 4
+    },
+    {
+     "anim": "play_back",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "file": "sheet-play-zoomies.jpg",
+   "mode": "whitebg",
+   "scale": 6.3,
+   "rowTol": 200,
+   "frames": [
+    {
+     "anim": "stand"
+    },
+    {
+     "anim": "tail_chase",
+     "count": 3
+    },
+    {
+     "anim": "roll",
+     "count": 3
+    },
+    {
+     "anim": "zoomies",
+     "count": 4
+    },
+    {
+     "anim": "yarn_round"
+    },
+    {
+     "anim": "yarn_unwound"
+    }
+   ]
+  }
  ],
  "animations": {
-  "walk": {"fps": 8}, "sit": {"fps": 1}, "sleep": {"fps": 0.7},
-  "crouch": {"fps": 2, "loop": false}, "jump": {"fps": 2, "loop": false}, "climb": {"fps": 2},
-  "tumble": {"fps": 8}, "land": {"fps": 2, "loop": false}, "dizzy": {"fps": 1},
-  "groom_paw": {"fps": 3}, "groom_fur": {"fps": 3},
-  "eat": {"fps": 3}, "purr": {"fps": 2}, "startle": {"fps": 1, "loop": false},
-  "bowl_empty": {"fps": 0}, "bowl_full": {"fps": 0}, "pawprint": {"fps": 0},
-  "crash": {"fps": 2, "loop": false},
-  "play_swat": {"fps": 6, "loop": false}, "play_pounce": {"fps": 4, "loop": false}, "play_back": {"fps": 4},
-  "stand": {"fps": 1}, "tail_chase": {"fps": 8}, "roll": {"fps": 4}, "zoomies": {"fps": 12},
-  "yarn_round": {"fps": 0}, "yarn_unwound": {"fps": 0}
+  "walk": {
+   "fps": 8
+  },
+  "sit": {
+   "fps": 1
+  },
+  "sleep": {
+   "fps": 0.7
+  },
+  "crouch": {
+   "fps": 2,
+   "loop": false
+  },
+  "jump": {
+   "fps": 2,
+   "loop": false
+  },
+  "climb": {
+   "fps": 2
+  },
+  "tumble": {
+   "fps": 3.5
+  },
+  "land": {
+   "fps": 2,
+   "loop": false
+  },
+  "dizzy": {
+   "fps": 1
+  },
+  "groom_paw": {
+   "fps": 3,
+   "sequence": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    2
+   ]
+  },
+  "groom_fur": {
+   "fps": 3
+  },
+  "eat": {
+   "fps": 3
+  },
+  "purr": {
+   "fps": 2
+  },
+  "startle": {
+   "fps": 1,
+   "loop": false
+  },
+  "bowl_empty": {
+   "fps": 0
+  },
+  "bowl_full": {
+   "fps": 0
+  },
+  "pawprint": {
+   "fps": 0
+  },
+  "crash": {
+   "fps": 2,
+   "loop": false
+  },
+  "play_swat": {
+   "fps": 6,
+   "loop": false
+  },
+  "play_pounce": {
+   "fps": 4,
+   "loop": false
+  },
+  "play_back": {
+   "fps": 4
+  },
+  "stand": {
+   "fps": 1
+  },
+  "tail_chase": {
+   "fps": 4
+  },
+  "roll": {
+   "fps": 2.2
+  },
+  "zoomies": {
+   "fps": 12
+  },
+  "yarn_round": {
+   "fps": 0
+  },
+  "yarn_unwound": {
+   "fps": 0
+  }
  }
 }
