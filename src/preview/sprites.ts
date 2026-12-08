@@ -1,7 +1,8 @@
 // Preview page: every animation of the cat, frame strips for checking order,
 // and a small sandbox to throw the yarn ball around.
 import { Animator, drawFrame, loadSpriteSet, steps, type SpriteSet } from '../cat/sprites';
-import { CRASH_TIMES, makeCrash } from '../cat/crash';
+import { CRASH_TIMES, makeCrash, type CrashPose } from '../cat/crash';
+import { CAT_SCALE, VARIANTS, pickVariant } from '../cat/config';
 import { Yarn, type Platform } from '../cat/yarnPhysics';
 
 const LABELS: Record<string, string> = {
@@ -11,7 +12,7 @@ const LABELS: Record<string, string> = {
   groom_paw: 'Putzen: Pfote lecken + Gesicht wischen', groom_fur: 'Putzen: Fell lecken',
   eat: 'Fressen', purr: 'Schnurren (Herzchen)', startle: 'Aufschrecken (!)',
   play_swat: 'Pfote nach Knäuel schlagen', play_pounce: 'Anschleichen + Po-Wackeln + Sprung',
-  play_back: 'Auf dem Rücken mit Knäuel', tail_chase: 'Schwanz jagen (Drehung)', tail_catch: 'Schwanz erwischen (neu – wofür?)', roll: 'Rücken rollen',
+  play_back: 'Auf dem Rücken mit Knäuel', tail_chase: 'Schwanz jagen – Version 1 (Drehung)', tail_catch: 'Schwanz jagen – Version 2 (seitlich)', tail_random: 'Schwanz jagen – zufällig (so in der App)', roll: 'Rücken rollen',
   zoomies: 'Zoomies', crash: 'Glasscheiben-Crash',
   bowl_empty: 'Napf leer', bowl_full: 'Napf voll', pawprint: 'Pfotenabdrücke',
   yarn_round: 'Wollknäuel rund', yarn_unwound: 'Wollknäuel abgewickelt',
@@ -21,7 +22,7 @@ const SECTIONS: [string, string[]][] = [
   ['Grundbewegung', ['walk', 'stand', 'sit', 'sleep']],
   ['Springen & Fallen', ['crouch', 'jump', 'climb', 'tumble', 'land', 'dizzy']],
   ['Pflege & Gefühle', ['groom_paw', 'groom_fur', 'eat', 'purr', 'startle']],
-  ['Spielen', ['play_swat', 'play_pounce', 'play_back', 'tail_chase', 'tail_catch', 'roll', 'zoomies']],
+  ['Spielen', ['play_swat', 'play_pounce', 'play_back', 'tail_random', 'tail_chase', 'tail_catch', 'roll', 'zoomies']],
   ['Timer-Ende: Glasscheiben-Crash', ['crash']],
   ['Gegenstände', ['bowl_empty', 'bowl_full', 'yarn_round', 'yarn_unwound', 'pawprint']],
 ];
@@ -37,6 +38,7 @@ interface Card {
   pinned: number | null;
   hold: number;
   t: number;
+  label?: HTMLElement;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -62,6 +64,21 @@ function main(set: SpriteSet) {
   for (const [title, names] of SECTIONS) {
     grid.append(el('h2', { className: 'section' }, title));
     for (const name of names) {
+      if (name === 'tail_random') {
+        const first = pickVariant('tail');
+        const canvas = el('canvas');
+        const label = el('div', { className: 'meta' });
+        const card: Card = { name, anim: new Animator(set, first), canvas, figures: [], big: false, pinned: null, hold: 0, t: 0, label };
+        cards.push(card);
+        grid.append(
+          el('section', { className: 'card' },
+            el('h3', {}, LABELS[name], el('code', {}, VARIANTS.tail.join(' / '))),
+            el('div', { className: 'stage' }, canvas),
+            label,
+          ),
+        );
+        continue;
+      }
       const a = set.animations[name];
       if (!a) continue;
       const big = name === 'crash';
@@ -159,7 +176,7 @@ function drawCrash(c: Card, set: SpriteSet, dt: number) {
   }
   const ctx = c.canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  const S = 2; // cat size on the clock
+  const S = CAT_SCALE; // cat size on the clock
   const feetX = 250;
   const feetY = 300; // top of the tile
 
@@ -199,17 +216,23 @@ function drawCrash(c: Card, set: SpriteSet, dt: number) {
     ctx.fillText(d, x + 48, feetY + 90);
   });
   // the cat on the clock
+  const startX = feetX + (eyes[0] - startle.anchor[0]) * S;
+  const startY = feetY + (eyes[1] - startle.anchor[1]) * S;
+  const sleepFrame = A.sleep.frames[Math.floor(c.t / 1.4) % A.sleep.frames.length];
   if (!pose) {
-    const sleep = A.sleep.frames[Math.floor(c.t / 1.4) % A.sleep.frames.length];
-    drawFrame(ctx, set, sleep, feetX, feetY, S);
+    drawFrame(ctx, set, sleepFrame, feetX, feetY, S);
     ctx.fillStyle = '#9aa0aa';
     ctx.font = '20px system-ui';
-    ctx.fillText('z', feetX + 50, feetY - 70 - (c.t % 1.5) * 10);
-  } else if (pose.frame < 0) {
-    drawFrame(ctx, set, startle, feetX + (pose.x - crashStartX(feetX, startle, eyes, S)), feetY, S);
+    ctx.textAlign = 'left';
+    ctx.fillText('z', feetX + 40, feetY - 60 - (c.t % 1.5) * 10);
+    ctx.fillText('z', feetX + 52, feetY - 78 - ((c.t + 0.7) % 1.5) * 10);
+  } else if (pose.frame === -2) {
+    drawFrame(ctx, set, sleepFrame, feetX + (pose.x - startX), feetY + (pose.y - startY), S);
+  } else if (pose.frame === -1) {
+    drawFrame(ctx, set, startle, feetX + (pose.x - startX), feetY + (pose.y - startY), S);
   }
   // alarm text
-  if (tc >= 0 && tc < CRASH_TIMES.impact + 0.6 && Math.floor(tc * 8) % 2 === 0) {
+  if (tc >= 0 && tc < CRASH_TIMES.fly && Math.floor(tc * 8) % 2 === 0) {
     ctx.fillStyle = '#ff5a5a';
     ctx.font = 'bold 30px system-ui';
     ctx.textAlign = 'center';
@@ -227,6 +250,11 @@ function drawCrash(c: Card, set: SpriteSet, dt: number) {
     ctx.restore();
   }
   ctx.restore();
+  // which step is playing
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.font = '600 18px system-ui';
+  ctx.textAlign = 'left';
+  ctx.fillText(phaseLabel(pose), 14, 28);
 
   // pinned frame: show it alone, aligned
   if (c.pinned != null) {
@@ -241,20 +269,40 @@ function drawCrash(c: Card, set: SpriteSet, dt: number) {
   c.figures.forEach((fig, i) => fig.classList.toggle('active', i === (c.pinned ?? shown)));
 }
 
-function crashStartX(feetX: number, f: { anchor: [number, number] }, eyes: number[], S: number) {
-  return feetX + (eyes[0] - f.anchor[0]) * S;
+function phaseLabel(pose: CrashPose | null): string {
+  if (!pose) return '1 · schläft auf der Uhr';
+  return {
+    wake: '2 · Alarm! – zuckt zusammen',
+    startle: '3 · springt erschrocken auf (!)',
+    fly: '4 · schießt hoch, fliegt trudelnd auf den Bildschirm zu',
+    impact: '5 · KLATSCH – Aufprall',
+    stuck: '6 · klebt an der Scheibe',
+    slide: '7 · rutscht langsam runter',
+    done: '8 · weg (hier kommen in Etappe 8 die Pfotenabdrücke)',
+  }[pose.phase];
 }
 
 function drawCard(c: Card, set: SpriteSet, dt: number, yarnImg: HTMLImageElement) {
   if (c.name === 'crash') return drawCrash(c, set, dt);
-  const a = set.animations[c.name];
+  if (c.name === 'tail_random') {
+    // play one full round of the current version, then pick a random one
+    const cur = set.animations[c.anim.name];
+    const round = steps(cur).length / cur.fps;
+    c.hold += dt;
+    if (c.hold >= round + 0.6) {
+      c.anim.play(pickVariant('tail', c.anim.name), true);
+      c.hold = 0;
+    }
+    if (c.label) c.label.textContent = `Gerade: ${LABELS[c.anim.name]} · wechselt nach jeder Runde zufällig`;
+  }
+  const a = set.animations[c.anim.name];
   if (c.pinned == null) {
     c.anim.update(dt);
     // non-looping animations: hold the last frame briefly, then restart
     if (c.anim.done) {
       c.hold += dt;
       if (c.hold > 1.2) {
-        c.anim.play(c.name, true);
+        c.anim.play(c.anim.name, true);
         c.hold = 0;
       }
     }

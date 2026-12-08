@@ -1,6 +1,6 @@
 // "Cat hits the glass" – choreography for the timer alarm.
 //
-// 1. the cat sleeps, the alarm rings -> startle frame with "!"
+// 1. the cat sleeps, the alarm rings -> it twitches awake, jumps up with "!"
 // 2. it shoots up in fright and tumbles uncontrolled towards the screen
 //    (crash frames 1-2), growing smoothly over ~0.6 s, faster and faster
 // 3. impact (frame 3) + screen shake
@@ -25,8 +25,8 @@ export interface CrashSetup {
 }
 
 export interface CrashPose {
-  phase: 'startle' | 'fly' | 'impact' | 'stuck' | 'slide' | 'done';
-  /** crash frame index, or -1 = draw the normal startle sprite */
+  phase: 'wake' | 'startle' | 'fly' | 'impact' | 'stuck' | 'slide' | 'done';
+  /** crash frame index, -1 = the normal startle sprite, -2 = still the sleep sprite */
   frame: number;
   /** where the eye midpoint (frame.ref) goes, px */
   x: number;
@@ -47,18 +47,21 @@ export interface CrashPose {
 const EYE_DIST = 46; // art px, all crash frames are normalized to this
 
 // timeline in seconds after the alarm
-const T_STARTLE = 0.7;
+const T_WAKE = 0.4; // still lying, twitches from the noise
+const T_STARTLE = 0.9; // jumps up with "!", trembles
 const T_FLY = 0.6;
 const T_IMPACT_HOLD = 0.9;
 const T_STUCK = 0.7;
 const T_SLIDE = 2.4;
 
+const T0 = T_WAKE + T_STARTLE;
 export const CRASH_TIMES = {
-  fly: T_STARTLE,
-  impact: T_STARTLE + T_FLY,
-  stuck: T_STARTLE + T_FLY + T_IMPACT_HOLD,
-  slide: T_STARTLE + T_FLY + T_IMPACT_HOLD + T_STUCK,
-  done: T_STARTLE + T_FLY + T_IMPACT_HOLD + T_STUCK + T_SLIDE,
+  startle: T_WAKE,
+  fly: T0,
+  impact: T0 + T_FLY,
+  stuck: T0 + T_FLY + T_IMPACT_HOLD,
+  slide: T0 + T_FLY + T_IMPACT_HOLD + T_STUCK,
+  done: T0 + T_FLY + T_IMPACT_HOLD + T_STUCK + T_SLIDE,
 };
 
 const easeInCubic = (u: number) => u * u * u;
@@ -88,10 +91,20 @@ export function makeCrash(setup: CrashSetup) {
   return function pose(t: number): CrashPose {
     const base = { rot: 0, shakeX: 0, shakeY: 0, impact: false, sliding: false };
 
+    if (t < CRASH_TIMES.startle) {
+      // the alarm wakes it: the sleeping cat twitches
+      const k = t / T_WAKE;
+      const jerk = k < 0.15 ? -3 : Math.sin(t * 60) * 1.5 * (1 - k);
+      return { ...base, phase: 'wake', frame: -2, x: setup.startX + jerk, y: setup.startY, scale: s0 };
+    }
+
     if (t < CRASH_TIMES.fly) {
-      // startled: tiny shiver in place
-      const shiver = Math.sin(t * 80) * 1.2;
-      return { ...base, phase: 'startle', frame: -1, x: setup.startX + shiver, y: setup.startY, scale: s0 };
+      // startled: jumps up in place with "!" (small hop), then trembles
+      const k = (t - CRASH_TIMES.startle) / T_STARTLE;
+      const hopK = Math.min(1, k / 0.35);
+      const hop = Math.sin(hopK * Math.PI) * setup.startEyeDist * 1.6;
+      const shiver = k > 0.35 ? Math.sin(t * 80) * 1.2 : 0;
+      return { ...base, phase: 'startle', frame: -1, x: setup.startX + shiver, y: setup.startY - hop, scale: s0 };
     }
 
     if (t < CRASH_TIMES.impact) {
