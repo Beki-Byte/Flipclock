@@ -86,13 +86,24 @@ def build(cat, conf):
         bottom = xs[ys >= ys.max() - 2].mean()
         info.append((bottom, i))
     info.sort()
-    # phase offsets (cat walk: footfalls front-fwd, hind-back, front-back, hind-fwd)
-    # and the phase each leg's drawn pose corresponds to (forward legs: just landed)
+    # The legs reaching forward / back in the base frame are drawn at an angle
+    # (the paw tilted, toes down) - stretched to the ground they walk on tiptoe.
+    # So every leg uses the shape of the upright leg with a flat paw:
+    # the upright front leg (2nd) for both front legs, the upright hind leg
+    # (4th) for both hind legs. Each leg keeps its own hip position.
+    def hip_x(leg):
+        ys, xs = np.nonzero(lab == leg)
+        return xs[ys == ys.min()].mean()
+
+    front_t, hind_t = info[1][1], info[3][1]
+    # (template, hip x, phase offset, far side -> darker, drawn first)
+    # footfalls: front-far, hind-near, front-near, hind-far (cat walk);
+    # offsets on whole frames, so there is no rounding jitter
     setup = [
-        (info[0][1], 0.00, 0.0),  # front leg reaching forward
-        (info[1][1], 0.50, 0.5),  # front leg further back
-        (info[2][1], 0.8, 0.0),  # hind leg forward (offsets on whole frames: no rounding jitter)
-        (info[3][1], 0.3, 0.5),  # hind leg back
+        (front_t, hip_x(info[0][1]), 0.0, True),
+        (hind_t, hip_x(info[2][1]), 0.8, True),
+        (front_t, hip_x(info[1][1]), 0.5, False),
+        (hind_t, hip_x(info[3][1]), 0.3, False),
     ]
     body = base.copy()
     body[legs_mask] = 0
@@ -107,14 +118,13 @@ def build(cat, conf):
         out = np.zeros((h, w + 2 * MARGIN, 4), np.uint8)
         ground = h - 1  # every planted paw ends exactly on this row
         # legs first (body covers the hips), far legs before near legs: draw back to front
-        for leg, offset, ref_phase in setup:
-            dx_now, lift = paw_offset(t + offset)
-            dx_ref, _ = paw_offset(ref_phase)
-            dx = dx_now - dx_ref
-            ys, xs = np.nonzero(lab == leg)
+        for tmpl, hip, offset, far in setup:
+            dx, lift = paw_offset(t + offset)  # paw relative to the upright pose
+            ys, xs = np.nonzero(lab == tmpl)
             src_bottom = ys.max()
+            shift = hip - hip_x(tmpl)  # move the template to this leg's hip
             # stretch / squash the leg between the (bobbing) hip and the paw:
-            # on the ground the paw sits on the ground row, in the air it is lifted
+            # on the ground the paw sits flat on the ground row, in the air it is lifted
             d_top = cut + bob
             d_bottom = ground - int(round(lift))
             for yd in range(d_top, d_bottom + 1):
@@ -122,9 +132,12 @@ def build(cat, conf):
                 ysrc = int(round(cut + u * (src_bottom - cut)))
                 k = (ysrc - cut + 1) / leg_h  # 0 at the hip, 1 at the paw
                 for x in xs[ys == ysrc]:
-                    xd = int(round(x + dx * k)) + MARGIN
+                    xd = int(round(x + shift + dx * k)) + MARGIN
                     if 0 <= xd < out.shape[1]:
-                        out[yd, xd] = base[ysrc, x]
+                        px = base[ysrc, x].copy()
+                        if far:  # legs on the other side of the body are a bit darker
+                            px[:3] = (px[:3] * 0.78).astype(np.uint8)
+                        out[yd, xd] = px
         # body on top, bobbing
         bm = body[..., 3] > 0
         yy, xx = np.nonzero(bm)
@@ -137,7 +150,7 @@ def build(cat, conf):
                        "anchor": [base_frame["anchor"][0] + MARGIN, h]})
 
     anims["walk"] = {"frames": frames, "fps": FPS, "loop": True, "stepPx": STEP,
-                     "speed": STEP * FPS, "generated": f"legs animated from AI walk frame {conf.get('base', 4) + 1}"}
+                     "speed": STEP * FPS, "generated": f"legs animated from AI walk frame {conf.get('base', 4) + 1} (upright legs as templates)"}
 
     h_ = hashlib.sha1(json.dumps(anims, sort_keys=True).encode())
     for p in sorted(dst.glob("*.png")):

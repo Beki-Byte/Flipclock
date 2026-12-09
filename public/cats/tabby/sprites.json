@@ -1009,7 +1009,7 @@
    "loop": true,
    "stepPx": 2,
    "speed": 24,
-   "generated": "legs animated from AI walk frame 5"
+   "generated": "legs animated from AI walk frame 5 (upright legs as templates)"
   },
   "eat": {
    "frames": [
@@ -1577,5 +1577,5 @@
   }
  },
  "images": {},
- "version": "9c54a151be"
+ "version": "c6d7aa3bcd"
 }
