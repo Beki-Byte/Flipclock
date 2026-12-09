@@ -6,7 +6,7 @@ import { CAT_SCALE, VARIANTS, pickVariant } from '../cat/config';
 import { Yarn, type Platform } from '../cat/yarnPhysics';
 
 const LABELS: Record<string, string> = {
-  walk: 'Laufen', sit: 'Sitzen', sleep: 'Schlafen', stand: 'Stehen / Umschauen',
+  walk: 'Laufen (Beine per Skript animiert)', walk_ai: 'Laufen – alte KI-Bilder, nur zum Vergleich', sit: 'Sitzen', sleep: 'Schlafen', stand: 'Stehen / Umschauen',
   crouch: 'Ducken (Absprung)', jump: 'Springen', climb: 'Klettern', tumble: 'Runterpurzeln',
   land: 'Bauchlandung', dizzy: 'Verwirrt (Sternchen)',
   groom_paw: 'Putzen: Pfote lecken + Gesicht wischen', groom_fur: 'Putzen: Fell lecken',
@@ -19,7 +19,7 @@ const LABELS: Record<string, string> = {
 };
 
 const SECTIONS: [string, string[]][] = [
-  ['Grundbewegung', ['walk', 'stand', 'sit', 'sleep']],
+  ['Grundbewegung', ['walk', 'walk_ai', 'stand', 'sit', 'sleep']],
   ['Springen & Fallen', ['crouch', 'jump', 'climb', 'tumble', 'land', 'dizzy']],
   ['Pflege & Gefühle', ['groom_paw', 'groom_fur', 'eat', 'purr', 'startle']],
   ['Spielen', ['play_swat', 'play_pounce', 'play_back', 'tail_random', 'tail_chase', 'tail_catch', 'roll', 'zoomies']],
@@ -122,25 +122,27 @@ function main(set: SpriteSet) {
       cards.push(card);
       let extra: HTMLElement | null = null;
       if (name === 'walk') {
+        // tempo = frames per second; legs and movement speed up together, so
+        // the planted paws never slide (the cat moves stepPx per frame)
         const val = document.createElement('span');
-        val.textContent = String(a.speed ?? 40);
+        val.textContent = String(a.fps);
         const slider = document.createElement('input');
         slider.type = 'range';
-        slider.min = '5';
-        slider.max = '60';
-        slider.value = String(a.speed ?? 40);
+        slider.min = '4';
+        slider.max = '16';
+        slider.value = String(a.fps);
         slider.oninput = () => {
-          a.speed = Number(slider.value);
+          a.fps = Number(slider.value);
           val.textContent = slider.value;
         };
         extra = document.createElement('label');
         extra.className = 'meta';
-        extra.append('Tempo (Kunst-Pixel pro Sekunde): ', slider, val, ' – die Pfoten am Boden sollten nicht rutschen');
+        extra.append('Tempo (Bilder pro Sekunde): ', slider, val, ' – Beine und Fortbewegung werden zusammen schneller, die Pfoten rutschen nie');
       }
       let info = `${a.frames.length} Frame${a.frames.length > 1 ? 's' : ''} · ${a.fps} fps · ${a.loop ? 'Schleife' : 'einmal'}`;
       if (a.sequence) info += ` · Reihenfolge: ${steps(a).map((i) => i + 1).join(' ')}`;
       grid.append(
-        el('section', { className: 'card' + (big || name === 'walk' ? ' wide' : '') },
+        el('section', { className: 'card' + (big || name === 'walk' || name === 'walk_ai' ? ' wide' : '') },
           el('h3', {}, LABELS[name] ?? name, el('code', {}, name)),
           el('div', { className: 'stage' }, canvas),
           el('div', { className: 'meta' }, info),
@@ -437,14 +439,24 @@ function phaseLabel(pose: CrashPose): string {
 
 // Walk: the cat really moves to the left over a ground with marks, so you can
 // see whether the steps match the movement (feet must not slide).
+/** for recording a video: force the time of a card, e.g. __cardTime('walk', 1.5) */
+const forcedCardTime: Record<string, number | null> = {};
+(window as unknown as { __cardTime: (n: string, t: number | null) => void }).__cardTime = (n, t) => (forcedCardTime[n] = t);
+
 function drawWalk(c: Card, set: SpriteSet, dt: number) {
-  const a = set.animations.walk;
-  if (c.pinned == null) c.anim.update(dt);
-  else c.anim.index = c.pinned;
+  const a = set.animations[c.name];
+  const n = a.frames.length;
   const s = state.scale;
+  // the cat moves exactly stepPx per frame change -> planted paws stay put
+  const forced = forcedCardTime[c.name];
+  if (forced != null) c.t = forced;
+  else if (c.pinned == null) c.t += dt;
+  const stepsDone = Math.floor(c.t * a.fps);
+  const idx = c.pinned ?? stepsDone % n;
+  const f = a.frames[idx];
   const W = 960;
-  const fh = Math.max(...a.frames.map((f) => f.h));
-  const fw = Math.max(...a.frames.map((f) => f.w));
+  const fh = Math.max(...a.frames.map((q) => q.h));
+  const fw = Math.max(...a.frames.map((q) => q.w));
   const H = (fh + 16) * s;
   if (c.canvas.width !== W || c.canvas.height !== H) {
     c.canvas.width = W;
@@ -453,21 +465,20 @@ function drawWalk(c: Card, set: SpriteSet, dt: number) {
   const ctx = c.canvas.getContext('2d')!;
   ctx.clearRect(0, 0, W, H);
   const groundY = (fh + 4) * s;
-  // ground with fixed marks
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   ctx.fillRect(0, groundY, W, 2);
   for (let x = 0; x < W; x += 8 * s) ctx.fillRect(x, groundY + 4, 2, x % (32 * s) === 0 ? 8 : 4);
-  // position: moves left, comes back in on the right
-  if (c.pinned == null) c.t += dt * (a.speed ?? 40) * s;
+  const travelled = (a.stepPx ? stepsDone * a.stepPx : c.t * (a.speed ?? 24)) * s;
+  // start in the middle of the picture, come back in on the right
   const span = W + fw * s;
-  const x = W + (fw * s) / 2 - (c.t % span);
-  drawFrame(ctx, set, c.anim.frame, x, groundY, s);
-  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === c.anim.index));
+  const x = ((W * 0.7 - travelled) % span + span) % span - (fw * s) / 2;
+  drawFrame(ctx, set, f, Math.round(x), groundY, s);
+  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === idx));
 }
 
 function drawCard(c: Card, set: SpriteSet, dt: number, yarnImg: HTMLImageElement) {
   if (c.name === 'crash') return drawCrash(c, set, dt);
-  if (c.name === 'walk') return drawWalk(c, set, dt);
+  if (c.name === 'walk' || c.name === 'walk_ai') return drawWalk(c, set, dt);
   if (c.name === 'tail_random') {
     // play one full round of the current version, then pick a random one
     const cur = set.animations[c.anim.name];

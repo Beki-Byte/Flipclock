@@ -35,6 +35,8 @@ export interface Animation {
   durations?: number[];
   /** walking speed in art px per second (walk) */
   speed?: number;
+  /** walk: the cat moves exactly this many art px per frame change */
+  stepPx?: number;
   /** eye midpoint x,y and eye distance in art px (startle -> crash hand-over) */
   eyes?: [number, number, number];
 }
