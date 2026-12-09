@@ -128,6 +128,8 @@ def find_sprites(img, fg, cfg):
     #    are attached to the nearest sprite if close enough
     big_min = cfg.get("bigMin", 6000)
     sprites = [g for g in groups if g["area"] >= big_min]
+    for g in groups:
+        g["core"] = g["mask"]  # body without attached stars / "!" / motion lines
     attach = cfg.get("attach", 160)
 
     def box_dist(a, b):
@@ -260,6 +262,7 @@ def process_cat(cat):
 
         norm = sheet.get("normalize")
         pending = []  # frames of a normalized sheet, composed after the loop
+        pending_centers = []
         for idx, s in enumerate(sprites):
             anim = names[idx] if idx < len(names) else f"unknown"
             bw, bh = s["box"][2] - s["box"][0], s["box"][3] - s["box"][1]
@@ -274,6 +277,8 @@ def process_cat(cat):
             scale = scales[idx]
             peel = sheet["mode"] == "whitebg"
             small, (ox, oy) = downscale(img, s["mask"], s["box"], scale, sheet.get("keepAlpha", False), peel)
+            ys_c, xs_c = np.nonzero(s["core"])
+            cx_src, cy_src = xs_c.mean(), ys_c.mean()  # body centre in sheet px
             if norm:
                 # re-render so every frame has the same eye distance, then
                 # remember where the eye midpoint ended up
@@ -282,9 +287,11 @@ def process_cat(cat):
                 sc = scale * dist / norm["target"]
                 small, (ox2, oy2) = downscale(img, s["mask"], s["box"], sc, sheet.get("keepAlpha", False), peel)
                 pending.append((small, ((sx - ox2) / sc, (sy - oy2) / sc), fname, frames))
+                pending_centers.append(((cx_src - ox2) / sc, (cy_src - oy2) / sc))
                 continue
             small.save(dst / fname)
             fr = {"file": fname, "w": small.width, "h": small.height}
+            fr["center"] = [round((cx_src - ox) / scale, 1), round((cy_src - oy) / scale, 1)]
             # anchor: bottom centre of the sprite box in art pixels (feet)
             fr["anchor"] = [small.width // 2, small.height]
             arr = np.array(small)
@@ -314,15 +321,25 @@ def process_cat(cat):
             down = max(im.height - r[1] for im, r, _, _ in pending)
             W, H = int(np.ceil(left + right)), int(np.ceil(up + down))
             refx, refy = int(round(left)), int(round(up))
-            for im, (rx, ry), fname, frames in pending:
+            for k, (im, (rx, ry), fname, frames) in enumerate(pending):
                 canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
                 canvas.alpha_composite(im, (int(round(refx - rx)), int(round(refy - ry))))
                 canvas.save(dst / fname)
                 bb = canvas.getbbox() or (0, 0, W, H)
                 # top/bottom of the drawn content: the close-ups are cut off at
                 # the bottom, that edge must stay below the screen edge
-                frames["frames"].append({"file": fname, "w": W, "h": H, "anchor": [refx, refy], "ref": [refx, refy],
-                                         "top": bb[1], "bottom": bb[3]})
+                fr = {"file": fname, "w": W, "h": H, "anchor": [refx, refy], "ref": [refx, refy], "top": bb[1], "bottom": bb[3]}
+                if "centerOffset" in norm:
+                    # close-ups without a body: virtual body centre below the eyes
+                    fr["center"] = [round(refx + norm["centerOffset"][0], 1), round(refy + norm["centerOffset"][1], 1)]
+                else:
+                    cx, cy = pending_centers[k]
+                    fr["center"] = [round(cx + refx - rx, 1), round(cy + refy - ry, 1)]
+                for key in ("marks",):
+                    if key in norm and k < len(norm[key]) and norm[key][k]:
+                        # e.g. paw and nose positions relative to the eye midpoint
+                        fr[key] = {n: [round(refx + v[0], 1), round(refy + v[1], 1)] for n, v in norm[key][k].items()}
+                frames["frames"].append(fr)
             print(f"   normalized {len(pending)} frames to {W}x{H}, eye midpoint at {refx},{refy}")
 
         for yb in yballs:

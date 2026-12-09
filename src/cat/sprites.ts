@@ -17,6 +17,10 @@ export interface Frame {
   ref?: [number, number];
   top?: number;
   bottom?: number;
+  /** body centre (art px) – crash frames are all drawn around this point */
+  center?: [number, number];
+  /** named points, e.g. paws and nose on the glass */
+  marks?: Record<string, [number, number]>;
   /** frame borrowed from another animation, e.g. "walk 1" */
   borrowed?: string;
 }

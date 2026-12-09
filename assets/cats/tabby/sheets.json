@@ -105,23 +105,17 @@
    "attach": 120,
    "frames": [
     {
+     "anim": "skip",
+     "count": 2
+    },
+    {
      "anim": "crash",
-     "count": 6
+     "count": 4
     }
    ],
    "normalize": {
     "target": 46,
     "refs": [
-     [
-      65.77,
-      56.04,
-      24.4
-     ],
-     [
-      67.79,
-      59.69,
-      28.14
-     ],
      [
       71.3,
       36.49,
@@ -143,7 +137,31 @@
       45.34
      ]
     ],
-    "_doc": "eye midpoint x,y and eye distance per frame, measured in art px at scale 3.5"
+    "_doc": "eye midpoint x,y and eye distance per used frame (old frames 3-6), art px at scale 3.5",
+    "centerOffset": [
+     0,
+     31.2
+    ],
+    "_docCenter": "virtual body centre below the eye midpoint, measured in fly F4",
+    "marks": [
+     {
+      "pawL": [
+       -47,
+       38
+      ],
+      "pawR": [
+       47,
+       38
+      ],
+      "nose": [
+       -3,
+       4
+      ]
+     },
+     null,
+     null,
+     null
+    ]
    }
   },
   {
@@ -248,6 +266,37 @@
     }
    ],
    "whiteMin": 248
+  },
+  {
+   "file": "sheet-crash-scare.jpg",
+   "mode": "whitebg",
+   "whiteMin": 248,
+   "scale": 3.226,
+   "rowTol": 400,
+   "frames": [
+    {
+     "anim": "scare",
+     "count": 5
+    }
+   ],
+   "_doc": "scale: F5 has the same body size as fly F1"
+  },
+  {
+   "file": "sheet-crash-fly.jpg",
+   "mode": "whitebg",
+   "whiteMin": 248,
+   "scale": 3.304,
+   "rowTol": 400,
+   "frames": [
+    {
+     "anim": "fly",
+     "count": 4
+    },
+    {
+     "anim": "skip"
+    }
+   ],
+   "_doc": "scale: eye distance of F4 = 46 art px, like the glass frames"
   }
  ],
  "animations": {
