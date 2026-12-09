@@ -30,5 +30,26 @@ initScreen();
 // double tap / double click on the clock: fullscreen on / off
 app.querySelector('.clock-view')!.addEventListener('dblclick', () => toggleFullscreen());
 
-// offline support: the service worker updates itself in the background
-registerSW({ immediate: true });
+// offline support: the service worker updates itself in the background.
+// When a new version takes over, reload once so the page shows it.
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) {
+      reloaded = true;
+      window.location.reload();
+    }
+  });
+}
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, reg) {
+    if (!reg) return;
+    // look for a new version every 30 minutes and whenever the app comes back to the front
+    setInterval(() => void reg.update(), 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void reg.update();
+    });
+  },
+});
