@@ -8,6 +8,10 @@ export interface Place {
   country?: string;
   /** 'gps' = from the browser location, 'manual' = typed in */
   source: 'gps' | 'manual';
+  /** IANA time zone (from the city search) */
+  timezone?: string;
+  /** geocoding id (from the city search) */
+  id?: number;
 }
 
 export interface Weather {

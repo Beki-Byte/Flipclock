@@ -12,6 +12,7 @@ import { getSettings, onSettings } from './settings';
 import { registerSW } from 'virtual:pwa-register';
 import { initPlace } from './services/geo';
 import { initWeather } from './services/weather';
+import { initCities } from './services/cities';
 import { initScreen, toggleFullscreen } from './services/screen';
 
 initAudio();
@@ -25,6 +26,7 @@ app.append(new ClockView().el, createSettings());
 
 initWeather();
 initPlace();
+initCities();
 initScreen();
 
 // double tap / double click on the clock: fullscreen on / off

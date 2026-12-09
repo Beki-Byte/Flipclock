@@ -2,7 +2,7 @@
 import { FlapCell } from './FlapCell';
 
 /** Characters on the airport board (order = the drum inside a real flap). */
-export const AIRPORT_CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789.-:/°%';
+export const AIRPORT_CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789.+-:/°%';
 
 function randomChars(n: number): string[] {
   return Array.from({ length: n }, () => AIRPORT_CHARS[1 + Math.floor(Math.random() * (AIRPORT_CHARS.length - 1))]);
@@ -29,7 +29,7 @@ export function setAirportRow(cells: FlapCell[], text: string, start = false, or
       k++;
       return;
     }
-    const wild = start ? 5 + Math.round(pos * 0.45) + Math.floor(Math.random() * 3) : 3 + Math.round(pos * 0.6) + Math.floor(Math.random() * 3);
+    const wild = start ? 4 + Math.round(pos * 0.3) + Math.floor(Math.random() * 3) : 3 + Math.round(pos * 0.6) + Math.floor(Math.random() * 3);
     cell.set(target, randomChars(wild));
     k++;
   });

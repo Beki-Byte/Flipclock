@@ -18,7 +18,7 @@ export class ClockView {
     this.el.className = 'view clock-view';
     this.build(getSettings());
     this.unsub = onSettings((s, changed) => {
-      if (changed.some((k) => ['theme', 'showSeconds', 'dateOrder', 'classicInfo'].includes(k))) this.build(s);
+      if (changed.some((k) => ['theme', 'showSeconds', 'dateOrder', 'classicInfo', 'cityStatus'].includes(k))) this.build(s);
       if (changed.includes('airportColor')) this.face.el.classList.toggle('white', s.airportColor === 'white');
     });
     this.ro = new ResizeObserver(() => this.layout());

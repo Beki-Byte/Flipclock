@@ -2,11 +2,13 @@
 //   ABFLUG / DEPARTURES                                   MI 09 DEZ
 //   ZEIT    ORT            WETTER       TEMP    STATUS
 //   16:05   KORNWESTHEIM   BEWÖLKT      4°C     PÜNKTLICH
-//   (more rows with an empty flap raster, later: favourite cities)
+//   09:05   ISTANBUL       SONNIG       12°C    +2 STD     <- favourite cities
+//   (remaining rows: empty flap raster)
 import { FlapCell } from '../flap/FlapCell';
 import { setAirportRow } from '../flap/board';
 import { boardText, fit, MONTHS_BOARD, WEEKDAYS_BOARD } from '../flap/text';
 import { getInfo, onInfo, type Info } from '../services/info';
+import { cityTime, cityWeather, getCities, isDayThere, onCities, timeDiffText, type City } from '../services/cities';
 import { type Settings } from '../settings';
 
 interface Field {
@@ -21,6 +23,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const GAP = 0.08; // gap between cells of a field, in cell widths
 const COL = 0.9; // gap between fields
 const RATIO = 0.66; // cell width / height
+const COMPACT = 0.75; // cell size of the compact city list on upright phones
+
+interface CityRow {
+  city: City;
+  cells: Map<Field['key'], FlapCell[]>;
+  texts: Map<string, string>;
+  status: HTMLElement | null;
+}
 
 export class AirportBoard {
   readonly el: HTMLElement;
@@ -30,11 +40,14 @@ export class AirportBoard {
   private extraRows: HTMLElement;
   private unsub: () => void;
   private texts = new Map<string, string>();
+  private cityRows: CityRow[] = [];
+  private unsubCities: () => void;
+  private size = { W: 0, H: 0 };
 
   constructor(private s: Settings, private land: () => void) {
     this.fields = [
       { key: 'time', label: 'ZEIT', en: 'TIME', n: s.showSeconds ? 8 : 5, align: 'left' },
-      { key: 'place', label: 'ORT', en: 'DESTINATION', n: 12, align: 'left' },
+      { key: 'place', label: 'ORT', en: 'DESTINATION', n: 14, align: 'left' },
       { key: 'weather', label: 'WETTER', en: 'WEATHER', n: 10, align: 'left' },
       { key: 'temp', label: 'TEMP', en: 'TEMP.', n: 5, align: 'right' },
       { key: 'status', label: 'STATUS', en: 'REMARKS', n: 9, align: 'left' },
@@ -100,10 +113,22 @@ export class AirportBoard {
     this.el.append(head, table);
 
     this.unsub = onInfo((i) => this.showInfo(i, false));
+    // cities added / removed / moved: rebuild the rows and flip them in;
+    // only new weather: flip just the fields that changed
+    let ids = getCities().map((c) => c.id).join();
+    this.unsubCities = onCities(() => {
+      const now = getCities().map((c) => c.id).join();
+      if (now !== ids) {
+        ids = now;
+        this.layout(this.size.W, this.size.H);
+        this.fillCities('wild');
+      } else this.fillCities('change');
+    });
   }
 
   destroy(): void {
     this.unsub();
+    this.unsubCities();
   }
 
   start(): void {
@@ -111,6 +136,7 @@ export class AirportBoard {
     this.setField('time', this.timeText(now), true, 0);
     this.showInfo(getInfo(), true);
     setAirportRow(this.dateCells, this.dateText(now), true, 4);
+    this.fillCities('wild');
   }
 
   tick(now: Date): void {
@@ -120,6 +146,46 @@ export class AirportBoard {
       this.texts.set('date', d);
       setAirportRow(this.dateCells, d, false, 0);
     }
+    this.fillCities('tick');
+  }
+
+  /** the texts of one city row */
+  private cityTexts(c: City, now: Date): Record<Field['key'], string> {
+    const w = cityWeather(c.id);
+    const status = this.s.cityStatus === 'daynight' ? (isDayThere(c, now) ? 'TAG' : 'NACHT') : timeDiffText(c.timezone, now);
+    return {
+      time: cityTime(c.timezone, now, this.s.showSeconds),
+      place: c.name,
+      weather: w?.text ?? '',
+      temp: w ? `${Math.round(w.temp)}°C` : '',
+      status,
+    };
+  }
+
+  /**
+   * Put the cities on their rows.
+   * wild = new rows (flip in), change = data changed (flip what changed),
+   * tick = every second (short flips), instant = after a resize (no animation)
+   */
+  private fillCities(mode: 'wild' | 'change' | 'tick' | 'instant'): void {
+    const now = new Date();
+    this.cityRows.forEach((row, r) => {
+      const t = this.cityTexts(row.city, now);
+      for (const f of this.fields) {
+        const cells = row.cells.get(f.key);
+        if (!cells) continue;
+        const n = cells.length;
+        const text = fit(boardText(t[f.key]), n, f.align);
+        if (mode !== 'wild' && mode !== 'instant' && row.texts.get(f.key) === text) continue;
+        row.texts.set(f.key, text);
+        if (mode === 'instant') cells.forEach((c, i) => c.show(text[i] ?? ' '));
+        else setAirportRow(cells, text, mode === 'wild', mode === 'wild' ? this.orderOf(f.key) + r * 3 : 0, f.key === 'time');
+      }
+      if (row.status) {
+        const day = isDayThere(row.city, now);
+        row.status.setAttribute('data-tone', this.s.cityStatus === 'daynight' ? (day ? 'ok' : 'info') : day ? 'ok' : 'info');
+      }
+    });
   }
 
   private timeText(d: Date): string {
@@ -160,46 +226,99 @@ export class AirportBoard {
     st?.setAttribute('data-tone', i.status.tone);
   }
 
-  /** Size the cells and add as many empty rows as fit. */
+  /** Size the cells; city rows and empty rows fill the rest of the board. */
   layout(W: number, H: number): void {
+    if (!W || !H) return;
+    this.size = { W, H };
     const stacked = H > W * 1.1;
     this.el.classList.toggle('stacked', stacked);
+    const cities = getCities();
     let cw: number;
     if (stacked) {
       const n = Math.max(...this.fields.map((f) => f.n));
       const byW = (W * 0.9) / (n + (n - 1) * GAP + 1.6);
-      // header ~2.2 rows, each field: label 0.55 + cells 1 + gap 0.35
-      const byH = ((H * 0.9) / (2.2 + this.fields.length * 1.9)) * RATIO;
+      // header ~2.2 rows, each field: label 0.55 + cells 1 + gap 0.35,
+      // compact city list: title 0.8 + 0.95 per city (max 6)
+      const listH = cities.length ? 0.8 + Math.min(6, cities.length) * 0.95 : 0;
+      const byH = ((H * 0.9) / (2.2 + this.fields.length * 1.9 + listH)) * RATIO;
       cw = Math.min(byW, byH);
     } else {
       const cells = this.fields.reduce((a, f) => a + f.n + (f.n - 1) * GAP, 0);
       const byW = (W * 0.95) / (cells + (this.fields.length - 1) * COL + 1.2);
-      const byH = ((H * 0.9) / 4.6) * RATIO;
+      const byH = ((H * 0.9) / (4.6 + Math.min(3, cities.length) * 1.25)) * RATIO;
       cw = Math.min(byW, byH);
     }
     const ch = cw / RATIO;
     this.el.style.setProperty('--cw', `${cw.toFixed(2)}px`);
     this.el.style.setProperty('--ch', `${ch.toFixed(2)}px`);
 
-    // empty rows below (the flap raster of a real board)
     this.extraRows.textContent = '';
-    if (stacked) return;
+    this.cityRows = [];
+    const mk = (n: number, list?: FlapCell[]) => {
+      const flaps = document.createElement('div');
+      flaps.className = 'ab-flaps';
+      for (let i = 0; i < n; i++) {
+        const c = new FlapCell(' ', { duration: 70, onLand: list ? this.land : undefined });
+        list?.push(c);
+        flaps.append(c.el);
+      }
+      return flaps;
+    };
+
+    if (stacked) {
+      // compact list: time, city, temperature
+      if (!cities.length) return;
+      const title = document.createElement('div');
+      title.className = 'ab-fieldlabel ab-listtitle';
+      title.innerHTML = '<b>WEITERE STÄDTE</b><small>OTHER CITIES</small>';
+      this.extraRows.append(title);
+      const fit = Math.max(1, Math.floor((H * 0.92 - this.el.getBoundingClientRect().height + this.extraRows.getBoundingClientRect().height) / (ch * COMPACT * 1.25)));
+      const compact: [Field['key'], number][] = [
+        ['time', this.s.showSeconds ? 8 : 5],
+        ['place', 9],
+        ['temp', 4],
+      ];
+      for (const city of cities.slice(0, Math.min(6, fit))) {
+        const row = document.createElement('div');
+        row.className = 'ab-row compact';
+        const cells = new Map<Field['key'], FlapCell[]>();
+        for (const [key, n] of compact) {
+          const list: FlapCell[] = [];
+          const field = document.createElement('div');
+          field.className = `ab-field f-${key}`;
+          field.style.setProperty('--n', String(n));
+          field.append(mk(n, list));
+          cells.set(key, list);
+          row.append(field);
+        }
+        this.cityRows.push({ city, cells, texts: new Map(), status: null });
+        this.extraRows.append(row);
+      }
+      this.fillCities('instant');
+      return;
+    }
+
     const used = ch * (1.9 + 0.9 + 1.25) + cw * 1.2; // header, column heads, first row, padding
-    const rows = Math.max(0, Math.min(7, Math.floor((H * 0.92 - used) / (ch * 1.25))));
+    const rows = Math.max(Math.min(cities.length, 7), Math.min(7, Math.floor((H * 0.92 - used) / (ch * 1.25))));
     for (let r = 0; r < rows; r++) {
+      const city = cities[r];
       const row = document.createElement('div');
       row.className = 'ab-row';
+      const cells = new Map<Field['key'], FlapCell[]>();
+      let status: HTMLElement | null = null;
       for (const f of this.fields) {
         const field = document.createElement('div');
-        field.className = 'ab-field';
+        field.className = `ab-field${city ? ' f-' + f.key : ''}`;
         field.style.setProperty('--n', String(f.n));
-        const flaps = document.createElement('div');
-        flaps.className = 'ab-flaps';
-        for (let i = 0; i < f.n; i++) flaps.append(new FlapCell(' ', { duration: 70 }).el);
-        field.append(flaps);
+        const list: FlapCell[] = [];
+        field.append(mk(f.n, city ? list : undefined));
+        if (city) cells.set(f.key, list);
+        if (city && f.key === 'status') status = field;
         row.append(field);
       }
+      if (city) this.cityRows.push({ city, cells, texts: new Map(), status });
       this.extraRows.append(row);
     }
+    this.fillCities('instant');
   }
 }

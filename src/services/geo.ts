@@ -9,14 +9,16 @@ export async function searchCity(query: string): Promise<Place[]> {
   const res = await fetch(url);
   if (!res.ok) throw new Error('Suche nicht erreichbar');
   const data = (await res.json()) as {
-    results?: { name: string; latitude: number; longitude: number; country?: string; admin1?: string }[];
+    results?: { id?: number; name: string; latitude: number; longitude: number; country?: string; admin1?: string; timezone?: string }[];
   };
   return (data.results ?? []).map((r) => ({
     name: r.name,
     lat: r.latitude,
     lon: r.longitude,
-    country: [r.admin1, r.country].filter(Boolean).join(', '),
+    country: [r.admin1 !== r.name ? r.admin1 : '', r.country].filter(Boolean).join(', '),
     source: 'manual' as const,
+    timezone: r.timezone,
+    id: r.id,
   }));
 }
 

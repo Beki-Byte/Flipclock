@@ -11,7 +11,7 @@ export function boardText(s: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u0001-\u0003]/g, (c) => back[c])
-    .replace(/[^A-Z0-9ÄÖÜ .\-:/°%]/g, ' ');
+    .replace(/[^A-Z0-9ÄÖÜ .+\-:/°%]/g, ' ');
 }
 
 /** Fit to exactly n cells: cut, then pad (left-aligned or right-aligned). */

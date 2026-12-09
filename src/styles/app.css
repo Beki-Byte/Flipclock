@@ -135,6 +135,9 @@ body[data-theme='airport'] {
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
   font-family: 'Share Tech Mono', ui-monospace, monospace;
   max-width: 100%;
+  /* compact rows (city list on upright phones) */
+  --ccw: calc(var(--cw) * 0.75);
+  --cch: calc(var(--ch) * 0.75);
   /* small flaps for the date in the header */
   --dcw: calc(var(--ch) * 0.48);
   --dch: calc(var(--ch) * 0.72);
@@ -256,6 +259,16 @@ body[data-theme='airport'] {
   display: flex;
   flex-direction: column;
   gap: calc(var(--ch) * 0.25);
+}
+/* compact city list on upright phones */
+.ab-row.compact {
+  --cw: calc(var(--ccw));
+  --ch: calc(var(--cch));
+  --fs: calc(var(--cch) * 0.86);
+  gap: calc(var(--ccw) * 0.7);
+}
+.ab-listtitle {
+  margin-top: calc(var(--ch) * 0.3);
 }
 /* upright phone: every field on its own line, with its own label */
 .board.airport.stacked .ab-heads {
@@ -643,4 +656,55 @@ body[data-theme='airport'] {
 }
 .results .empty {
   padding: 8px 10px;
+}
+
+.city-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.city-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid #222329;
+}
+.city-list li.empty {
+  color: #8a8d96;
+  font-size: 13px;
+  border: 0;
+}
+.city-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.city-name small {
+  color: #8a8d96;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #33343b;
+  background: #24252b;
+  color: #ddd;
+  cursor: pointer;
+  font: inherit;
+}
+.icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.icon.del {
+  color: #ff8a80;
+}
+.city-search {
+  margin-bottom: 8px;
 }

@@ -17,6 +17,8 @@ export interface Settings {
   classicInfo: boolean;
   /** keep the screen on (Wake Lock) */
   keepAwake: boolean;
+  /** status of the city rows on the board: time difference or day/night */
+  cityStatus: 'diff' | 'daynight';
 }
 
 const KEY = 'flipclock.settings.v1';
@@ -30,6 +32,7 @@ export const DEFAULTS: Settings = {
   dateOrder: 'md',
   classicInfo: true,
   keepAwake: false,
+  cityStatus: 'diff',
 };
 
 function load(): Settings {

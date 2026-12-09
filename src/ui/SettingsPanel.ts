@@ -4,6 +4,7 @@ import { setVolume } from '../audio/engine';
 import { clack } from '../audio/synth';
 import { getInfo, onInfo, type Place } from '../services/info';
 import { locate, searchCity, setManualPlace } from '../services/geo';
+import { addCity, getCities, moveCity, onCities, removeCity } from '../services/cities';
 import { fullscreenSupported, toggleFullscreen, wakeLockSupported } from '../services/screen';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -46,6 +47,106 @@ function choice<T extends string>(label: string, options: [T, string][], get: ()
   return wrap;
 }
 
+/** search field + result list; onPick gets the chosen place */
+function citySearch(placeholder: string, onPick: (p: Place) => void): HTMLElement {
+  const wrap = h('div', 'city-search');
+  const search = h('input', 'search');
+  search.type = 'search';
+  search.placeholder = placeholder;
+  search.autocomplete = 'off';
+  const results = h('ul', 'results');
+  let seq = 0;
+  let debounce = 0;
+  search.oninput = () => {
+    clearTimeout(debounce);
+    debounce = window.setTimeout(async () => {
+      const my = ++seq;
+      results.innerHTML = '';
+      if (search.value.trim().length < 2) return;
+      try {
+        const found = await searchCity(search.value);
+        if (my !== seq) return;
+        if (!found.length) results.append(h('li', 'empty', 'Nichts gefunden'));
+        found.forEach((p: Place) => {
+          const li = h('li');
+          const b = h('button', '', '');
+          b.type = 'button';
+          b.append(h('strong', '', p.name), h('small', '', p.country ?? ''));
+          b.onclick = () => {
+            onPick(p);
+            search.value = '';
+            results.innerHTML = '';
+          };
+          li.append(b);
+          results.append(li);
+        });
+      } catch {
+        if (my === seq) results.append(h('li', 'empty', 'Suche gerade nicht erreichbar (offline?)'));
+      }
+    }, 300);
+  };
+  wrap.append(search, results);
+  return wrap;
+}
+
+/** favourite cities: extra rows on the departure board */
+function citiesSection(): HTMLElement {
+  const block = h('div', 'set-block');
+  block.id = 'set-cities';
+  block.append(h('div', 'set-label', 'Städte auf der Tafel'));
+  block.append(h('p', 'hint', 'Erscheinen als weitere Zeilen auf der Flughafentafel – mit Ortszeit, Wetter und Status.'));
+  const list = h('ul', 'city-list');
+  const render = () => {
+    list.innerHTML = '';
+    const cs = getCities();
+    if (!cs.length) list.append(h('li', 'empty', 'Noch keine Städte – such unten eine aus.'));
+    cs.forEach((c, i) => {
+      const li = h('li');
+      const name = h('div', 'city-name');
+      name.append(h('strong', '', c.name), h('small', '', c.country));
+      const up = h('button', 'icon', '↑');
+      up.type = 'button';
+      up.title = 'Nach oben';
+      up.disabled = i === 0;
+      up.onclick = () => moveCity(c.id, -1);
+      const down = h('button', 'icon', '↓');
+      down.type = 'button';
+      down.title = 'Nach unten';
+      down.disabled = i === cs.length - 1;
+      down.onclick = () => moveCity(c.id, 1);
+      const del = h('button', 'icon del', '✕');
+      del.type = 'button';
+      del.title = 'Entfernen';
+      del.onclick = () => removeCity(c.id);
+      li.append(name, up, down, del);
+      list.append(li);
+    });
+  };
+  render();
+  onCities(render);
+  const finder = citySearch('Stadt hinzufügen, z. B. Istanbul', (p) => {
+    addCity({
+      id: String(p.id ?? `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`),
+      name: p.name,
+      country: p.country ?? '',
+      lat: p.lat,
+      lon: p.lon,
+      timezone: p.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  });
+  const status = choice(
+    'Status der Städte',
+    [
+      ['diff', 'Zeitunterschied (+2 STD)'],
+      ['daynight', 'Tag / Nacht'],
+    ],
+    () => getSettings().cityStatus,
+    (v) => updateSettings({ cityStatus: v }),
+  );
+  block.append(list, finder, status);
+  return block;
+}
+
 function placeSection(): HTMLElement {
   const block = h('div', 'set-block');
   block.id = 'set-place';
@@ -76,42 +177,8 @@ function placeSection(): HTMLElement {
   gps.type = 'button';
   gps.onclick = () => void locate();
 
-  const search = h('input', 'search');
-  search.type = 'search';
-  search.placeholder = 'Stadt suchen, z. B. Kornwestheim';
-  search.autocomplete = 'off';
-  const results = h('ul', 'results');
-  let seq = 0;
-  let debounce = 0;
-  search.oninput = () => {
-    clearTimeout(debounce);
-    debounce = window.setTimeout(async () => {
-      const my = ++seq;
-      results.innerHTML = '';
-      if (search.value.trim().length < 2) return;
-      try {
-        const found = await searchCity(search.value);
-        if (my !== seq) return;
-        if (!found.length) results.append(h('li', 'empty', 'Nichts gefunden'));
-        found.forEach((p: Place) => {
-          const li = h('li');
-          const b = h('button', '', '');
-          b.type = 'button';
-          b.append(h('strong', '', p.name), h('small', '', p.country ?? ''));
-          b.onclick = () => {
-            setManualPlace(p);
-            search.value = '';
-            results.innerHTML = '';
-          };
-          li.append(b);
-          results.append(li);
-        });
-      } catch {
-        if (my === seq) results.append(h('li', 'empty', 'Suche gerade nicht erreichbar (offline?)'));
-      }
-    }, 300);
-  };
-  block.append(now, gps, search, results);
+  const finder = citySearch('Stadt suchen, z. B. Kornwestheim', (p) => setManualPlace(p));
+  block.append(now, gps, finder);
   return block;
 }
 
@@ -223,7 +290,7 @@ export function createSettings(): HTMLElement {
   preview.href = './preview/sprites.html';
   more.append(preview, h('p', 'hint', 'Stoppuhr, Timer, Weltuhr, Lern-Sounds und die Uhr-Katze folgen in den nächsten Etappen. Wetter: Open-Meteo.'));
 
-  panel.append(head, themeBlock, color, placeSection(), display, study, soundBlock, more);
+  panel.append(head, themeBlock, color, placeSection(), citiesSection(), display, study, soundBlock, more);
   root.append(gear, scrim, panel);
 
   const open = (v: boolean) => {
