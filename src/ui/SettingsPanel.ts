@@ -2,6 +2,9 @@
 import { getSettings, onSettings, updateSettings, type Settings } from '../settings';
 import { setVolume } from '../audio/engine';
 import { clack } from '../audio/synth';
+import { getInfo, onInfo, type Place } from '../services/info';
+import { locate, searchCity, setManualPlace } from '../services/geo';
+import { fullscreenSupported, toggleFullscreen, wakeLockSupported } from '../services/screen';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -10,7 +13,9 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
   return e;
 }
 
-function toggle(label: string, key: 'flapSound' | 'showSeconds'): HTMLElement {
+type BoolKey = 'flapSound' | 'showSeconds' | 'classicInfo' | 'keepAwake';
+
+function toggle(label: string, key: BoolKey): HTMLElement {
   const row = h('label', 'set-row');
   const text = h('span', '', label);
   const input = h('input');
@@ -39,6 +44,75 @@ function choice<T extends string>(label: string, options: [T, string][], get: ()
   onSettings(sync);
   wrap.append(seg);
   return wrap;
+}
+
+function placeSection(): HTMLElement {
+  const block = h('div', 'set-block');
+  block.id = 'set-place';
+  block.append(h('div', 'set-label', 'Ort & Wetter'));
+  const now = h('div', 'place-now');
+  const sync = () => {
+    const i = getInfo();
+    const name = i.place ? i.place.name + (i.place.country ? ` (${i.place.country})` : '') : 'Noch kein Ort gewählt';
+    const how = i.place?.source === 'gps' ? 'per Standort' : i.place ? 'von Hand gewählt' : '';
+    const state =
+      i.locationState === 'locating'
+        ? 'Standort wird gesucht …'
+        : i.locationState === 'denied'
+          ? 'Standort wurde nicht erlaubt – such deine Stadt einfach unten.'
+          : i.locationState === 'error'
+            ? 'Standort nicht verfügbar – such deine Stadt unten.'
+            : '';
+    const w = i.weather ? `${i.weather.text.charAt(0)}${i.weather.text.slice(1).toLowerCase()}, ${Math.round(i.weather.temp)} °C` : '';
+    now.innerHTML = '';
+    now.append(h('strong', '', name));
+    if (how || w) now.append(h('small', '', [how, w].filter(Boolean).join(' · ')));
+    if (state) now.append(h('small', 'warn', state));
+  };
+  sync();
+  onInfo(sync);
+
+  const gps = h('button', 'btn', '📍 Meinen Standort verwenden');
+  gps.type = 'button';
+  gps.onclick = () => void locate();
+
+  const search = h('input', 'search');
+  search.type = 'search';
+  search.placeholder = 'Stadt suchen, z. B. Kornwestheim';
+  search.autocomplete = 'off';
+  const results = h('ul', 'results');
+  let seq = 0;
+  let debounce = 0;
+  search.oninput = () => {
+    clearTimeout(debounce);
+    debounce = window.setTimeout(async () => {
+      const my = ++seq;
+      results.innerHTML = '';
+      if (search.value.trim().length < 2) return;
+      try {
+        const found = await searchCity(search.value);
+        if (my !== seq) return;
+        if (!found.length) results.append(h('li', 'empty', 'Nichts gefunden'));
+        found.forEach((p: Place) => {
+          const li = h('li');
+          const b = h('button', '', '');
+          b.type = 'button';
+          b.append(h('strong', '', p.name), h('small', '', p.country ?? ''));
+          b.onclick = () => {
+            setManualPlace(p);
+            search.value = '';
+            results.innerHTML = '';
+          };
+          li.append(b);
+          results.append(li);
+        });
+      } catch {
+        if (my === seq) results.append(h('li', 'empty', 'Suche gerade nicht erreichbar (offline?)'));
+      }
+    }, 300);
+  };
+  block.append(now, gps, search, results);
+  return block;
 }
 
 export function createSettings(): HTMLElement {
@@ -114,14 +188,42 @@ export function createSettings(): HTMLElement {
 
   const display = h('div', 'set-block');
   display.append(h('div', 'set-label', 'Anzeige'), toggle('Sekunden anzeigen', 'showSeconds'));
+  const classicOnly = h('div', '');
+  classicOnly.append(
+    toggle('Ort & Wetter unter der Uhr', 'classicInfo'),
+    choice(
+      'Datum',
+      [
+        ['md', '12 / 09 (Monat / Tag)'],
+        ['dm', '09 / 12 (Tag / Monat)'],
+      ],
+      () => getSettings().dateOrder,
+      (v) => updateSettings({ dateOrder: v }),
+    ),
+  );
+  const syncClassic = () => (classicOnly.style.display = getSettings().theme === 'classic' ? '' : 'none');
+  syncClassic();
+  onSettings(syncClassic);
+  display.append(classicOnly);
+
+  const study = h('div', 'set-block');
+  study.append(h('div', 'set-label', 'Zum Lernen'));
+  if (wakeLockSupported()) study.append(toggle('Bildschirm anlassen', 'keepAwake'));
+  else study.append(h('p', 'hint', '„Bildschirm anlassen“ kann dieser Browser leider nicht.'));
+  if (fullscreenSupported()) {
+    const fs = h('button', 'btn', '⛶ Vollbild an / aus');
+    fs.type = 'button';
+    fs.onclick = () => toggleFullscreen();
+    study.append(fs, h('p', 'hint', 'Tipp: Doppelt auf die Uhr tippen schaltet auch das Vollbild um.'));
+  }
 
   const more = h('div', 'set-block');
   more.append(h('div', 'set-label', 'Mehr'));
   const preview = h('a', 'link', 'Uhr-Katze: Sprite-Vorschau →');
   preview.href = './preview/sprites.html';
-  more.append(preview, h('p', 'hint', 'Stoppuhr, Timer, Weltuhr, Lern-Sounds und die Uhr-Katze folgen in den nächsten Etappen.'));
+  more.append(preview, h('p', 'hint', 'Stoppuhr, Timer, Weltuhr, Lern-Sounds und die Uhr-Katze folgen in den nächsten Etappen. Wetter: Open-Meteo.'));
 
-  panel.append(head, themeBlock, color, soundBlock, display, more);
+  panel.append(head, themeBlock, color, placeSection(), display, study, soundBlock, more);
   root.append(gear, scrim, panel);
 
   const open = (v: boolean) => {
@@ -132,6 +234,12 @@ export function createSettings(): HTMLElement {
   close.onclick = () => open(false);
   scrim.onclick = () => open(false);
   window.addEventListener('keydown', (e) => e.key === 'Escape' && open(false));
+  // e.g. a tap on the place in the clock: open the panel at that section
+  window.addEventListener('open-settings', (e) => {
+    open(true);
+    const id = (e as CustomEvent<string>).detail;
+    if (id) panel.querySelector(`#set-${id}`)?.scrollIntoView({ block: 'start' });
+  });
 
   // gear fades out after a few seconds without touching
   let idle = 0;

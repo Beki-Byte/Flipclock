@@ -11,6 +11,12 @@ export interface Settings {
   showSeconds: boolean;
   /** letter colour on the airport board */
   airportColor: 'yellow' | 'white';
+  /** date order on the classic clock: 'md' = 12 / 09 (like the reference), 'dm' = 09 / 12 */
+  dateOrder: 'md' | 'dm';
+  /** show place + weather under the classic clock */
+  classicInfo: boolean;
+  /** keep the screen on (Wake Lock) */
+  keepAwake: boolean;
 }
 
 const KEY = 'flipclock.settings.v1';
@@ -21,6 +27,9 @@ export const DEFAULTS: Settings = {
   volume: 0.6,
   showSeconds: false,
   airportColor: 'yellow',
+  dateOrder: 'md',
+  classicInfo: true,
+  keepAwake: false,
 };
 
 function load(): Settings {

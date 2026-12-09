@@ -59,6 +59,11 @@ export class FlapCell {
     return this.cur;
   }
 
+  /** where the cell ends up once all queued flips are done */
+  get target(): string {
+    return this.queue.length ? this.queue[this.queue.length - 1] : this.cur;
+  }
+
   set duration(ms: number) {
     this.opts.duration = ms;
   }
