@@ -360,6 +360,13 @@ def process_cat(cat):
         if a.get("fps") is None:
             a["fps"] = 6
         a.setdefault("loop", True)
+    # version = hash of all frame images + data, appended to image URLs so a
+    # browser never mixes old cached files with a new sprites.json
+    import hashlib
+    h = hashlib.sha1(json.dumps(result["animations"], sort_keys=True).encode())
+    for f in sorted(dst.glob("*.png")):
+        h.update(f.read_bytes())
+    result["version"] = h.hexdigest()[:10]
     (dst / "sprites.json").write_text(json.dumps(result, indent=1))
     print(f"-> {dst / 'sprites.json'}: {len(result['animations'])} animations")
 

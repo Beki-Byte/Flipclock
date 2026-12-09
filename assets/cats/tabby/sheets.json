@@ -301,7 +301,19 @@
  ],
  "animations": {
   "walk": {
-   "fps": 8
+   "fps": 8,
+   "sequence": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    0
+   ],
+   "speed": 24,
+   "_doc": "frames play 8->1 (1->8 looked like walking backwards); speed = art px per second to the left"
   },
   "sit": {
    "fps": 1

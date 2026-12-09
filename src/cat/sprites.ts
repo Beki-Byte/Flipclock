@@ -33,6 +33,8 @@ export interface Animation {
   sequence?: number[];
   /** optional seconds per step of the sequence (overrides fps) */
   durations?: number[];
+  /** walking speed in art px per second (walk) */
+  speed?: number;
   /** eye midpoint x,y and eye distance in art px (startle -> crash hand-over) */
   eyes?: [number, number, number];
 }
@@ -58,12 +60,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 export async function loadSpriteSet(cat: string): Promise<SpriteSet> {
   const base = asset(`cats/${cat}/`);
-  const res = await fetch(`${base}sprites.json`);
+  // no-cache: always ask the server, so an updated sprite set is never mixed with old files
+  const res = await fetch(`${base}sprites.json`, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`sprites.json für "${cat}" fehlt`);
-  const data = (await res.json()) as { cat: string; animations: Record<string, Animation> };
+  const data = (await res.json()) as { cat: string; version?: string; animations: Record<string, Animation> };
+  const v = data.version ? `?v=${data.version}` : '';
   const images = new Map<string, HTMLImageElement>();
   const files = Object.values(data.animations).flatMap((a) => a.frames.map((f) => f.file));
-  await Promise.all(files.map(async (f) => images.set(f, await loadImage(base + f))));
+  await Promise.all(files.map(async (f) => images.set(f, await loadImage(base + f + v))));
   return { cat: data.cat, animations: data.animations, images };
 }
 

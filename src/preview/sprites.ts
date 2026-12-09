@@ -39,6 +39,7 @@ interface Card {
   hold: number;
   t: number;
   label?: HTMLElement;
+  error?: string;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -119,13 +120,31 @@ function main(set: SpriteSet) {
       });
       const card: Card = { name, anim, canvas, figures, big, pinned: null, hold: 0, t: 0 };
       cards.push(card);
+      let extra: HTMLElement | null = null;
+      if (name === 'walk') {
+        const val = document.createElement('span');
+        val.textContent = String(a.speed ?? 40);
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '5';
+        slider.max = '60';
+        slider.value = String(a.speed ?? 40);
+        slider.oninput = () => {
+          a.speed = Number(slider.value);
+          val.textContent = slider.value;
+        };
+        extra = document.createElement('label');
+        extra.className = 'meta';
+        extra.append('Tempo (Kunst-Pixel pro Sekunde): ', slider, val, ' – die Pfoten am Boden sollten nicht rutschen');
+      }
       let info = `${a.frames.length} Frame${a.frames.length > 1 ? 's' : ''} · ${a.fps} fps · ${a.loop ? 'Schleife' : 'einmal'}`;
       if (a.sequence) info += ` · Reihenfolge: ${steps(a).map((i) => i + 1).join(' ')}`;
       grid.append(
-        el('section', { className: 'card' + (big ? ' wide' : '') },
+        el('section', { className: 'card' + (big || name === 'walk' ? ' wide' : '') },
           el('h3', {}, LABELS[name] ?? name, el('code', {}, name)),
           el('div', { className: 'stage' }, canvas),
           el('div', { className: 'meta' }, info),
+          ...(extra ? [extra] : []),
           el('div', { className: 'strip' }, ...figures),
         ),
       );
@@ -176,7 +195,17 @@ function main(set: SpriteSet) {
   const tick = (now: number) => {
     const dt = (now - last) / 1000;
     last = now;
-    for (const c of cards) drawCard(c, set, state.paused ? 0 : dt, yarnImg);
+    for (const c of cards) {
+      if (c.error) continue;
+      try {
+        drawCard(c, set, state.paused ? 0 : dt, yarnImg);
+      } catch (err) {
+        // one broken card must not stop all the others
+        c.error = String(err);
+        c.canvas.replaceWith(el('p', { className: 'error' }, `Fehler: ${c.error}`));
+        console.error(c.name, err);
+      }
+    }
     physics(dt);
     requestAnimationFrame(tick);
   };
@@ -406,8 +435,39 @@ function phaseLabel(pose: CrashPose): string {
   );
 }
 
+// Walk: the cat really moves to the left over a ground with marks, so you can
+// see whether the steps match the movement (feet must not slide).
+function drawWalk(c: Card, set: SpriteSet, dt: number) {
+  const a = set.animations.walk;
+  if (c.pinned == null) c.anim.update(dt);
+  else c.anim.index = c.pinned;
+  const s = state.scale;
+  const W = 960;
+  const fh = Math.max(...a.frames.map((f) => f.h));
+  const fw = Math.max(...a.frames.map((f) => f.w));
+  const H = (fh + 16) * s;
+  if (c.canvas.width !== W || c.canvas.height !== H) {
+    c.canvas.width = W;
+    c.canvas.height = H;
+  }
+  const ctx = c.canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, W, H);
+  const groundY = (fh + 4) * s;
+  // ground with fixed marks
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(0, groundY, W, 2);
+  for (let x = 0; x < W; x += 8 * s) ctx.fillRect(x, groundY + 4, 2, x % (32 * s) === 0 ? 8 : 4);
+  // position: moves left, comes back in on the right
+  if (c.pinned == null) c.t += dt * (a.speed ?? 40) * s;
+  const span = W + fw * s;
+  const x = W + (fw * s) / 2 - (c.t % span);
+  drawFrame(ctx, set, c.anim.frame, x, groundY, s);
+  c.figures.forEach((fig, i) => fig.classList.toggle('active', i === c.anim.index));
+}
+
 function drawCard(c: Card, set: SpriteSet, dt: number, yarnImg: HTMLImageElement) {
   if (c.name === 'crash') return drawCrash(c, set, dt);
+  if (c.name === 'walk') return drawWalk(c, set, dt);
   if (c.name === 'tail_random') {
     // play one full round of the current version, then pick a random one
     const cur = set.animations[c.anim.name];
