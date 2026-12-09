@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // Relative base: works on GitHub Pages no matter how the repo name is
 // spelled in the URL (/Flipclock/ or /flipclock/) and on any other host.
@@ -12,4 +13,34 @@ export default defineConfig({
       },
     },
   },
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      includeAssets: ['icons/*.png'],
+      manifest: {
+        name: 'Flipclock',
+        short_name: 'Flipclock',
+        description: 'Klappuhr mit Uhr-Katze',
+        lang: 'de',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#050505',
+        theme_color: '#050505',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // app shell + fonts + cat sprites work offline
+        globPatterns: ['**/*.{js,css,html,woff2,png,json,webmanifest}'],
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
 });
