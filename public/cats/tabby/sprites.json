@@ -917,7 +917,7 @@
     {
      "file": "walkgen_0.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -926,7 +926,7 @@
     {
      "file": "walkgen_1.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -935,7 +935,7 @@
     {
      "file": "walkgen_2.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -944,7 +944,7 @@
     {
      "file": "walkgen_3.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -953,7 +953,7 @@
     {
      "file": "walkgen_4.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -962,7 +962,7 @@
     {
      "file": "walkgen_5.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -971,7 +971,7 @@
     {
      "file": "walkgen_6.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -980,7 +980,7 @@
     {
      "file": "walkgen_7.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -989,7 +989,7 @@
     {
      "file": "walkgen_8.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -998,7 +998,7 @@
     {
      "file": "walkgen_9.png",
      "w": 91,
-     "h": 65,
+     "h": 64,
      "anchor": [
       45,
       64
@@ -1577,5 +1577,5 @@
   }
  },
  "images": {},
- "version": "fa5edc57fa"
+ "version": "9c54a151be"
 }

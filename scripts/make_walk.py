@@ -104,25 +104,32 @@ def build(cat, conf):
     for f in range(N):
         t = f / N
         bob = 1 if math.cos(4 * math.pi * t) < -0.3 else 0  # body dips twice per cycle
-        out = np.zeros((h + 1, w + 2 * MARGIN, 4), np.uint8)
+        out = np.zeros((h, w + 2 * MARGIN, 4), np.uint8)
+        ground = h - 1  # every planted paw ends exactly on this row
         # legs first (body covers the hips), far legs before near legs: draw back to front
         for leg, offset, ref_phase in setup:
             dx_now, lift = paw_offset(t + offset)
             dx_ref, _ = paw_offset(ref_phase)
             dx = dx_now - dx_ref
             ys, xs = np.nonzero(lab == leg)
-            k = (ys - cut + 1) / leg_h  # 0 at the hip, 1 at the paw
-            nx = np.round(xs + dx * k).astype(int) + MARGIN
-            ny = np.round(ys - lift * k).astype(int) + bob
-            # draw rows from top to bottom so the paw stays on top when rows overlap
-            order = np.argsort(ys)
-            for j in order:
-                if 0 <= ny[j] < h + 1 and 0 <= nx[j] < w + 2 * MARGIN:
-                    out[ny[j], nx[j]] = base[ys[j], xs[j]]
+            src_bottom = ys.max()
+            # stretch / squash the leg between the (bobbing) hip and the paw:
+            # on the ground the paw sits on the ground row, in the air it is lifted
+            d_top = cut + bob
+            d_bottom = ground - int(round(lift))
+            for yd in range(d_top, d_bottom + 1):
+                u = (yd - d_top) / max(1, d_bottom - d_top)
+                ysrc = int(round(cut + u * (src_bottom - cut)))
+                k = (ysrc - cut + 1) / leg_h  # 0 at the hip, 1 at the paw
+                for x in xs[ys == ysrc]:
+                    xd = int(round(x + dx * k)) + MARGIN
+                    if 0 <= xd < out.shape[1]:
+                        out[yd, xd] = base[ysrc, x]
         # body on top, bobbing
         bm = body[..., 3] > 0
         yy, xx = np.nonzero(bm)
-        out[yy + bob, xx + MARGIN] = body[yy, xx]
+        keep = yy + bob < h
+        out[yy[keep] + bob, xx[keep] + MARGIN] = body[yy[keep], xx[keep]]
         img = Image.fromarray(out, "RGBA")
         name = f"walkgen_{f}.png"
         img.save(dst / name)

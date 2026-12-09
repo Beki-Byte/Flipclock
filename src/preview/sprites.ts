@@ -195,7 +195,8 @@ function main(set: SpriteSet) {
 
   let last = performance.now();
   const tick = (now: number) => {
-    const dt = (now - last) / 1000;
+    // the first animation timestamp can be slightly earlier than `last` -> never go backwards
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     for (const c of cards) {
       if (c.error) continue;
@@ -451,8 +452,8 @@ function drawWalk(c: Card, set: SpriteSet, dt: number) {
   const forced = forcedCardTime[c.name];
   if (forced != null) c.t = forced;
   else if (c.pinned == null) c.t += dt;
-  const stepsDone = Math.floor(c.t * a.fps);
-  const idx = c.pinned ?? stepsDone % n;
+  const stepsDone = Math.max(0, Math.floor(c.t * a.fps));
+  const idx = c.pinned ?? ((stepsDone % n) + n) % n;
   const f = a.frames[idx];
   const W = 960;
   const fh = Math.max(...a.frames.map((q) => q.h));
