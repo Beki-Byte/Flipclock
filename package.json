@@ -10,13 +10,19 @@
     "sprites": "python3 scripts/extract_sprites.py && python3 scripts/make_walk.py"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
+    "countries-list": "^3.4.1",
+    "i18n-iso-countries": "^7.14.0",
+    "topojson-client": "^3.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "world-atlas": "^2.0.2"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
     "@fontsource/oswald": "^5.3.1",
-    "@fontsource/share-tech-mono": "^5.3.1"
+    "@fontsource/share-tech-mono": "^5.3.1",
+    "three": "^0.187.0"
   }
 }

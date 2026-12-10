@@ -37,7 +37,33 @@ const pages: Record<RouteId, () => View> = {
   stoppuhr: () => new StopwatchView(),
   timer: () => new TimerView(),
   sounds: () => new SoundsView(),
+  // the 3D globe (three.js) is big: only loaded when the world clock is opened
+  welt: () => lazyView(() => import('./views/WorldView').then((m) => new m.WorldView())),
 };
+
+function lazyView(load: () => Promise<View>): View {
+  const el = document.createElement('section');
+  el.className = 'view loading-view';
+  el.textContent = 'Globus lädt …';
+  let real: View | null = null;
+  let gone = false;
+  load()
+    .then((v) => {
+      if (gone) return v.destroy();
+      real = v;
+      el.replaceWith(v.el);
+    })
+    .catch(() => (el.textContent = 'Die Weltuhr konnte nicht geladen werden (offline?).'));
+  return {
+    get el() {
+      return real?.el ?? el;
+    },
+    destroy() {
+      gone = true;
+      real?.destroy();
+    },
+  };
+}
 let view: View | null = null;
 const show = () => {
   view?.destroy();

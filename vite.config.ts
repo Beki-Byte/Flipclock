@@ -38,6 +38,8 @@ export default defineConfig({
       workbox: {
         // app shell + fonts + cat sprites work offline
         globPatterns: ['**/*.{js,css,html,woff2,png,json,webmanifest}'],
+        // big files: cached when first used, not at install
+        globIgnores: ['world/**', 'sounds/*.mp3'],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         // a new version takes over at once instead of waiting until every tab is closed
@@ -45,6 +47,11 @@ export default defineConfig({
         clientsClaim: true,
         // study sounds: loaded when first switched on, then kept for offline use
         runtimeCaching: [
+          {
+            urlPattern: /\/world\/.*\.(jpg|png|json)$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'world', expiration: { maxEntries: 10 } },
+          },
           {
             urlPattern: /\/sounds\/.*\.mp3$/,
             handler: 'CacheFirst',
