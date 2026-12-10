@@ -61,3 +61,47 @@ export function clack(strength = 1): void {
   osc.start(now);
   osc.stop(now + 0.04);
 }
+
+// ---------- alarm ----------
+let alarmTimer = 0;
+let alarmStop = 0;
+
+function beep(at: number, freq: number, len: number): void {
+  const a = audio();
+  if (!a) return;
+  const { ctx, out } = a;
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(0.5, at + 0.01);
+  g.gain.setValueAtTime(0.5, at + len - 0.03);
+  g.gain.linearRampToValueAtTime(0, at + len);
+  o.connect(g).connect(out);
+  o.start(at);
+  o.stop(at + len + 0.02);
+}
+
+/** "Beep-beep … beep-beep" every second until stopAlarmSound() (max. 2 minutes). */
+export function startAlarmSound(): void {
+  stopAlarmSound();
+  const ring = () => {
+    const a = audio();
+    if (!a) return;
+    const t = a.ctx.currentTime + 0.02;
+    beep(t, 880, 0.12);
+    beep(t + 0.18, 880, 0.12);
+    beep(t + 0.36, 1320, 0.2);
+  };
+  ring();
+  alarmTimer = window.setInterval(ring, 1200);
+  alarmStop = window.setTimeout(stopAlarmSound, 2 * 60 * 1000);
+  navigator.vibrate?.([300, 150, 300, 150, 600]);
+}
+
+export function stopAlarmSound(): void {
+  clearInterval(alarmTimer);
+  clearTimeout(alarmStop);
+  navigator.vibrate?.(0);
+}

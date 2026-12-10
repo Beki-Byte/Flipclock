@@ -310,10 +310,11 @@ export function createSettings(): HTMLElement {
 
   // gear fades out after a few seconds without touching
   let idle = 0;
+  // the idle class sits on <body>: the gear and the bottom navigation both fade out
   const wake = () => {
-    root.classList.remove('idle');
+    document.body.classList.remove('idle');
     clearTimeout(idle);
-    idle = window.setTimeout(() => root.classList.add('idle'), 3500);
+    idle = window.setTimeout(() => document.body.classList.add('idle'), 3500);
   };
   for (const ev of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(ev, wake, { passive: true });
   wake();

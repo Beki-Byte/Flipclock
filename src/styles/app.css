@@ -389,8 +389,10 @@ body[data-theme='airport'] {
   transition: opacity 0.6s;
   z-index: 20;
 }
-.settings-root.idle .gear {
+.idle .gear,
+.idle .nav {
   opacity: 0;
+  pointer-events: none;
 }
 .scrim {
   position: fixed;
@@ -707,4 +709,247 @@ body[data-theme='airport'] {
 }
 .city-search {
   margin-bottom: 8px;
+}
+
+/* ---------- bottom navigation ---------- */
+.nav {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(24, 25, 30, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  z-index: 20;
+  transition: opacity 0.6s;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #a9abb3;
+  text-decoration: none;
+  font: 600 14px Inter, system-ui, sans-serif;
+}
+.nav a[aria-current] {
+  background: #f7c82a;
+  color: #111;
+}
+body[data-theme='classic'] .nav a[aria-current] {
+  background: #e1e1e6;
+}
+
+/* ---------- stopwatch / timer pages ---------- */
+.tool-view {
+  padding-bottom: calc(70px + env(safe-area-inset-bottom));
+}
+.board.tool {
+  align-items: center;
+}
+.board.airport.tool {
+  align-items: stretch;
+  gap: calc(var(--ch) * 0.6);
+}
+.tool-icon {
+  transform: none;
+}
+.readout {
+  display: flex;
+  justify-content: center;
+}
+.readout.airport {
+  gap: calc(var(--cw) * 0.08);
+  --fs: calc(var(--ch) * 0.86);
+  --r: calc(var(--cw) * 0.08);
+}
+.readout.classic {
+  gap: calc(var(--cw) * 0.046);
+  --fs: calc(var(--ch) * 0.7);
+  --mcw: calc(var(--ch) * 0.09);
+  --mch: calc(var(--ch) * 0.15);
+  --r: calc(var(--cw) * 0.025);
+}
+.tool-title {
+  margin-bottom: 4px;
+}
+.tool-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tool-btn {
+  min-width: 96px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid #34353c;
+  background: #1c1d22;
+  color: #e9e9ec;
+  font: 700 15px Inter, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.tool-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tool-btn.primary {
+  background: #e9e9ec;
+  color: #111;
+  border-color: #e9e9ec;
+}
+.board.airport .tool-btn {
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-size: 17px;
+  border-radius: 4px;
+  background: #121212;
+  border-color: #2a2a2a;
+  color: var(--ink);
+}
+.board.airport .tool-btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #0a0a0a;
+}
+.board.classic .tool-btn {
+  border-radius: 999px;
+}
+.timer-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.timer-setup.locked {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.tool-btn.chip {
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.board.airport .tool-btn.chip {
+  font-size: 15px;
+}
+.tool-btn.chip[aria-pressed='true'] {
+  border-color: #f7c82a;
+}
+body[data-theme='classic'] .tool-btn.chip[aria-pressed='true'] {
+  border-color: #e9e9ec;
+}
+.tool-input {
+  width: 110px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #34353c;
+  background: #0e0e10;
+  color: #eee;
+  font: 600 14px Inter, system-ui, sans-serif;
+  text-align: center;
+}
+.board.airport .ab-table.laps .ab-heads,
+.board.airport .ab-table.laps .ab-row {
+  justify-content: center;
+}
+.cl-laps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: min(420px, 90vw);
+  font: 500 15px Inter, system-ui, sans-serif;
+  color: #8d8d93;
+}
+.cl-laps li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 4px;
+  border-bottom: 1px solid #1b1b1d;
+}
+.cl-laps b {
+  color: #e1e1e6;
+  font-variant-numeric: tabular-nums;
+}
+.board.tool.ringing .readout .flap span {
+  animation: blink 0.6s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* ---------- alarm ---------- */
+.alarm {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.alarm.show {
+  opacity: 1;
+  pointer-events: auto;
+  animation: alarm-pulse 1.2s ease-in-out infinite;
+}
+@keyframes alarm-pulse {
+  50% {
+    background: rgba(90, 10, 10, 0.72);
+  }
+}
+.alarm-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 36px;
+  border-radius: 16px;
+  background: #121214;
+  border: 1px solid #2a2a2e;
+  text-align: center;
+}
+.alarm-title {
+  font: 800 clamp(28px, 7vw, 64px) / 1 Inter, system-ui, sans-serif;
+  color: #ff453a;
+}
+body[data-theme='airport'] .alarm-title {
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-weight: 400;
+  color: #ff3b30;
+  letter-spacing: 0.06em;
+}
+.alarm-sub {
+  color: #a9abb3;
+  font: 500 15px Inter, system-ui, sans-serif;
+}
+
+/* narrow phones: navigation on the left, the gear keeps its corner */
+@media (max-width: 520px) {
+  .nav {
+    left: calc(10px + env(safe-area-inset-left));
+    transform: none;
+  }
+  .nav a {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+.board.classic .timer-setup {
+  margin-top: 10px;
 }

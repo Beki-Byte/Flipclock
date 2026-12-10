@@ -13,6 +13,12 @@ import { registerSW } from 'virtual:pwa-register';
 import { initPlace } from './services/geo';
 import { initWeather } from './services/weather';
 import { initCities } from './services/cities';
+import { initTimer } from './services/timer';
+import { initStatus } from './services/status';
+import { StopwatchView } from './views/StopwatchView';
+import { TimerView } from './views/TimerView';
+import { createNav, currentRoute, type RouteId } from './ui/Nav';
+import { createAlarmOverlay } from './ui/AlarmOverlay';
 import { initScreen, toggleFullscreen } from './services/screen';
 
 initAudio();
@@ -22,15 +28,34 @@ const applyTheme = () => (document.body.dataset.theme = getSettings().theme);
 applyTheme();
 onSettings(applyTheme);
 
-app.append(new ClockView().el, createSettings());
+// pages: Uhr (#/), Stoppuhr (#/stoppuhr), Timer (#/timer)
+type View = { el: HTMLElement; destroy(): void };
+const pages: Record<RouteId, () => View> = {
+  '': () => new ClockView(),
+  stoppuhr: () => new StopwatchView(),
+  timer: () => new TimerView(),
+};
+let view: View | null = null;
+const show = () => {
+  view?.destroy();
+  view?.el.remove();
+  view = pages[currentRoute()]();
+  app.prepend(view.el);
+  // double tap / double click: fullscreen on / off (not on buttons)
+  view.el.addEventListener('dblclick', (e) => {
+    if (!(e.target as HTMLElement).closest('button, input, a')) toggleFullscreen();
+  });
+};
+app.append(createNav(), createSettings(), createAlarmOverlay());
+show();
+window.addEventListener('hashchange', show);
 
 initWeather();
 initPlace();
 initCities();
+initTimer();
+initStatus();
 initScreen();
-
-// double tap / double click on the clock: fullscreen on / off
-app.querySelector('.clock-view')!.addEventListener('dblclick', () => toggleFullscreen());
 
 // offline support: the service worker updates itself in the background.
 // When a new version takes over, reload once so the page shows it.
