@@ -119,9 +119,12 @@ export class AirportBoard {
     this.unsubCities = onCities(() => {
       const now = getCities().map((c) => c.id).join();
       if (now !== ids) {
+        const known = new Set(ids.split(','));
         ids = now;
-        this.layout(this.size.W, this.size.H);
-        this.fillCities('wild');
+        // rows of cities that were already there appear at once,
+        // only a newly added city flips in
+        this.layout(this.size.W, this.size.H, known);
+        this.fillCities('wild', (id) => !known.has(id));
       } else this.fillCities('change');
     });
   }
@@ -140,7 +143,7 @@ export class AirportBoard {
   }
 
   tick(now: Date): void {
-    this.setField('time', this.timeText(now), false, 0, true);
+    this.setField('time', this.timeText(now), false, 0);
     const d = this.dateText(now);
     if (this.texts.get('date') !== d) {
       this.texts.set('date', d);
@@ -167,9 +170,10 @@ export class AirportBoard {
    * wild = new rows (flip in), change = data changed (flip what changed),
    * tick = every second (short flips), instant = after a resize (no animation)
    */
-  private fillCities(mode: 'wild' | 'change' | 'tick' | 'instant'): void {
+  private fillCities(mode: 'wild' | 'change' | 'tick' | 'instant', only?: (id: string) => boolean): void {
     const now = new Date();
     this.cityRows.forEach((row, r) => {
+      if (only && !only(row.city.id)) return;
       const t = this.cityTexts(row.city, now);
       for (const f of this.fields) {
         const cells = row.cells.get(f.key);
@@ -179,7 +183,7 @@ export class AirportBoard {
         if (mode !== 'wild' && mode !== 'instant' && row.texts.get(f.key) === text) continue;
         row.texts.set(f.key, text);
         if (mode === 'instant') cells.forEach((c, i) => c.show(text[i] ?? ' '));
-        else setAirportRow(cells, text, mode === 'wild', mode === 'wild' ? this.orderOf(f.key) + r * 3 : 0, f.key === 'time');
+        else setAirportRow(cells, text, mode === 'wild', mode === 'wild' ? this.orderOf(f.key) + r * 3 : 0);
       }
       if (row.status) {
         const day = isDayThere(row.city, now);
@@ -207,12 +211,12 @@ export class AirportBoard {
     return o;
   }
 
-  private setField(key: Field['key'], text: string, start: boolean, order = this.orderOf(key), quick = false): void {
+  private setField(key: Field['key'], text: string, start: boolean, order = this.orderOf(key)): void {
     const f = this.fields.find((x) => x.key === key)!;
     const t = fit(boardText(text), f.n, f.align);
     if (!start && this.texts.get(key) === t) return;
     this.texts.set(key, t);
-    setAirportRow(this.cells.get(key)!, t, start, start ? order : 0, quick);
+    setAirportRow(this.cells.get(key)!, t, start, start ? order : 0);
   }
 
   private showInfo(i: Info, start: boolean): void {
@@ -227,7 +231,7 @@ export class AirportBoard {
   }
 
   /** Size the cells; city rows and empty rows fill the rest of the board. */
-  layout(W: number, H: number): void {
+  layout(W: number, H: number, known?: Set<string>): void {
     if (!W || !H) return;
     this.size = { W, H };
     const stacked = H > W * 1.1;
@@ -294,7 +298,7 @@ export class AirportBoard {
         this.cityRows.push({ city, cells, texts: new Map(), status: null });
         this.extraRows.append(row);
       }
-      this.fillCities('instant');
+      this.fillCities('instant', known ? (id) => known.has(id) : undefined);
       return;
     }
 
@@ -319,6 +323,6 @@ export class AirportBoard {
       if (city) this.cityRows.push({ city, cells, texts: new Map(), status });
       this.extraRows.append(row);
     }
-    this.fillCities('instant');
+    this.fillCities('instant', known ? (id) => known.has(id) : undefined);
   }
 }

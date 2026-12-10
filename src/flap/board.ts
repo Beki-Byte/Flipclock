@@ -9,28 +9,23 @@ function randomChars(n: number): string[] {
 }
 
 /**
- * Airport board: every cell that changes flips wildly through random
- * characters and the cells stop one after another from left to right.
- * `start` = first appearance: much longer wild phase.
- * `quick` = only a short flip (for the running clock).
+ * Airport board.
+ * `start` (first appearance, or a new row): every cell flips wildly through
+ * random characters and they stop one after another from left to right.
+ * Later changes (45 -> 46, new weather …): only the cells that change flip,
+ * straight to the new character – no random characters in between.
  * `order` = position of the first cell in the whole row, so several fields
  * of one row stop in one sweep from left to right.
  */
-export function setAirportRow(cells: FlapCell[], text: string, start = false, order = 0, quick = false): void {
-  let k = 0;
+export function setAirportRow(cells: FlapCell[], text: string, start = false, order = 0): void {
   cells.forEach((cell, i) => {
     const target = text[i] ?? ' ';
-    if (target === cell.target && !start) return;
-    const pos = order + (start ? i : k);
-    // a short wild phase per cell, a little longer further right -> they stop left to right
-    // quick: the running clock – only 1-2 characters in between, stays readable
-    if (quick && !start) {
-      cell.set(target, randomChars(1 + Math.floor(Math.random() * 2)));
-      k++;
+    if (!start) {
+      if (target !== cell.target) cell.set(target);
       return;
     }
-    const wild = start ? 4 + Math.round(pos * 0.3) + Math.floor(Math.random() * 3) : 3 + Math.round(pos * 0.6) + Math.floor(Math.random() * 3);
+    const pos = order + i;
+    const wild = 4 + Math.round(pos * 0.3) + Math.floor(Math.random() * 3);
     cell.set(target, randomChars(wild));
-    k++;
   });
 }
