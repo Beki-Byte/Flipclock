@@ -882,56 +882,48 @@ body[data-theme='classic'] .tool-btn.chip[aria-pressed='true'] {
   color: #e1e1e6;
   font-variant-numeric: tabular-nums;
 }
-.board.tool.ringing .readout .flap span {
-  animation: blink 0.6s steps(2) infinite;
-}
-@keyframes blink {
-  50% {
-    opacity: 0.15;
-  }
-}
 
-/* ---------- alarm ---------- */
+
+/* ---------- timer done (calm) ---------- */
 .alarm {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.55);
   z-index: 50;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
+  transition: opacity 0.4s;
 }
 .alarm.show {
   opacity: 1;
   pointer-events: auto;
-  animation: alarm-pulse 1.2s ease-in-out infinite;
-}
-@keyframes alarm-pulse {
-  50% {
-    background: rgba(90, 10, 10, 0.72);
-  }
 }
 .alarm-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 28px 36px;
+  gap: 12px;
+  padding: 26px 34px;
   border-radius: 16px;
-  background: #121214;
+  background: #151517;
   border: 1px solid #2a2a2e;
   text-align: center;
+  transform: translateY(8px);
+  transition: transform 0.4s;
+}
+.alarm.show .alarm-box {
+  transform: none;
 }
 .alarm-title {
-  font: 800 clamp(28px, 7vw, 64px) / 1 Inter, system-ui, sans-serif;
-  color: #ff453a;
+  font: 700 clamp(24px, 5vw, 40px) / 1.1 Inter, system-ui, sans-serif;
+  color: #ededf0;
 }
 body[data-theme='airport'] .alarm-title {
   font-family: 'Share Tech Mono', ui-monospace, monospace;
   font-weight: 400;
-  color: #ff3b30;
+  color: #f7c82a;
   letter-spacing: 0.06em;
 }
 .alarm-sub {

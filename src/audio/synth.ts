@@ -62,42 +62,50 @@ export function clack(strength = 1): void {
   osc.stop(now + 0.04);
 }
 
-// ---------- alarm ----------
+// ---------- timer done: a soft chime ----------
 let alarmTimer = 0;
 let alarmStop = 0;
 
-function beep(at: number, freq: number, len: number): void {
+/** one soft bell tone: sine with a gentle attack and a long fade */
+function bell(at: number, freq: number, vol: number): void {
   const a = audio();
   if (!a) return;
   const { ctx, out } = a;
-  const o = ctx.createOscillator();
-  o.type = 'triangle';
-  o.frequency.value = freq;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(0.5, at + 0.01);
-  g.gain.setValueAtTime(0.5, at + len - 0.03);
-  g.gain.linearRampToValueAtTime(0, at + len);
-  o.connect(g).connect(out);
-  o.start(at);
-  o.stop(at + len + 0.02);
+  for (const [mult, part] of [
+    [1, 1],
+    [2.01, 0.25], // a little shimmer
+  ] as const) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = freq * mult;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol * part, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 1.8);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + 1.9);
+  }
 }
 
-/** "Beep-beep … beep-beep" every second until stopAlarmSound() (max. 2 minutes). */
+/** A friendly "ding-ding-dong" every 4 seconds, starting quiet, stops by itself after 1 minute. */
 export function startAlarmSound(): void {
   stopAlarmSound();
+  let n = 0;
   const ring = () => {
     const a = audio();
     if (!a) return;
     const t = a.ctx.currentTime + 0.02;
-    beep(t, 880, 0.12);
-    beep(t + 0.18, 880, 0.12);
-    beep(t + 0.36, 1320, 0.2);
+    const vol = Math.min(0.22, 0.1 + n * 0.03); // grows a little, never loud
+    bell(t, 1046.5, vol); // C6
+    bell(t + 0.28, 1318.5, vol); // E6
+    bell(t + 0.56, 1568, vol * 1.1); // G6
+    n++;
   };
   ring();
-  alarmTimer = window.setInterval(ring, 1200);
-  alarmStop = window.setTimeout(stopAlarmSound, 2 * 60 * 1000);
-  navigator.vibrate?.([300, 150, 300, 150, 600]);
+  alarmTimer = window.setInterval(ring, 4000);
+  alarmStop = window.setTimeout(stopAlarmSound, 60 * 1000);
+  navigator.vibrate?.([120, 120, 120]);
 }
 
 export function stopAlarmSound(): void {
