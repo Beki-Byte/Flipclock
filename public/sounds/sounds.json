@@ -1,0 +1,92 @@
+[
+ {
+  "id": "rain",
+  "name": "Regen",
+  "emoji": "🌧️",
+  "file": "rain.mp3",
+  "seconds": 75.0,
+  "credit": "Dragon Studio",
+  "source": "Pixabay: dragon-studio-calming-rain-loop-398653.mp3"
+ },
+ {
+  "id": "rain-city",
+  "name": "Regen auf Beton",
+  "emoji": "🏙️",
+  "file": "rain-city.mp3",
+  "seconds": 50.2,
+  "credit": "freesound_community",
+  "source": "Pixabay: freesound_community-rain-on-concrete-sound-30331.mp3"
+ },
+ {
+  "id": "rain-birds",
+  "name": "Regen & Vögel",
+  "emoji": "🐦",
+  "file": "rain-birds.mp3",
+  "seconds": 75.0,
+  "credit": "freesound_community",
+  "source": "Pixabay: freesound_community-rain-and-birds-59239.mp3"
+ },
+ {
+  "id": "forest",
+  "name": "Wald",
+  "emoji": "🌲",
+  "file": "forest.mp3",
+  "seconds": 75.0,
+  "credit": "audiopapkin",
+  "source": "Pixabay: audiopapkin-forest-ambience-296528.mp3"
+ },
+ {
+  "id": "rainforest",
+  "name": "Regenwald",
+  "emoji": "🌴",
+  "file": "rainforest.mp3",
+  "seconds": 60.2,
+  "credit": "freesound_community",
+  "source": "Pixabay: freesound_community-rainforest-33441.mp3"
+ },
+ {
+  "id": "birds",
+  "name": "Vogelgezwitscher",
+  "emoji": "🐤",
+  "file": "birds.mp3",
+  "seconds": 28.7,
+  "credit": "Jia Mei",
+  "source": "Pixabay: jia-mei-summer-bird-chipping-426107.mp3"
+ },
+ {
+  "id": "ocean",
+  "name": "Meereswellen",
+  "emoji": "🌊",
+  "file": "ocean.mp3",
+  "seconds": 71.2,
+  "credit": "audiovisuaiseu",
+  "source": "Pixabay: audiovisuaiseu-ocean-waves-250310.mp3"
+ },
+ {
+  "id": "wind",
+  "name": "Wind",
+  "emoji": "🌬️",
+  "file": "wind.mp3",
+  "seconds": 42.7,
+  "credit": "SoundReality",
+  "source": "Pixabay: soundreality-wind-blowing-457954.mp3"
+ },
+ {
+  "id": "fire",
+  "name": "Kaminfeuer",
+  "emoji": "🔥",
+  "file": "fire.mp3",
+  "seconds": 75.0,
+  "credit": "king_of_the_christmas",
+  "source": "Pixabay: king_of_the_christmas-fireplace-loop-original-noise-178209.mp3"
+ },
+ {
+  "id": "purr",
+  "name": "Katze schnurrt",
+  "emoji": "🐈",
+  "file": "purr.mp3",
+  "seconds": 15.7,
+  "credit": "freesound_community",
+  "source": "Pixabay: freesound_community-catpurr-70335.mp3"
+ }
+]

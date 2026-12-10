@@ -17,6 +17,8 @@ import { initTimer } from './services/timer';
 import { initStatus } from './services/status';
 import { StopwatchView } from './views/StopwatchView';
 import { TimerView } from './views/TimerView';
+import { SoundsView } from './views/SoundsView';
+import { initAmbience, makeLoop, playingCount } from './audio/ambience';
 import { createNav, currentRoute, type RouteId } from './ui/Nav';
 import { createAlarmOverlay } from './ui/AlarmOverlay';
 import { initScreen, toggleFullscreen } from './services/screen';
@@ -34,6 +36,7 @@ const pages: Record<RouteId, () => View> = {
   '': () => new ClockView(),
   stoppuhr: () => new StopwatchView(),
   timer: () => new TimerView(),
+  sounds: () => new SoundsView(),
 };
 let view: View | null = null;
 const show = () => {
@@ -55,6 +58,8 @@ initPlace();
 initCities();
 initTimer();
 initStatus();
+void initAmbience();
+Object.assign(window, { __playingSounds: playingCount, __makeLoop: makeLoop }); // test hooks
 initScreen();
 
 // offline support: the service worker updates itself in the background.

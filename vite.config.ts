@@ -43,6 +43,14 @@ export default defineConfig({
         // a new version takes over at once instead of waiting until every tab is closed
         skipWaiting: true,
         clientsClaim: true,
+        // study sounds: loaded when first switched on, then kept for offline use
+        runtimeCaching: [
+          {
+            urlPattern: /\/sounds\/.*\.mp3$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'study-sounds', expiration: { maxEntries: 40 } },
+          },
+        ],
       },
     }),
   ],

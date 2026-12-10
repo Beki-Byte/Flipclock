@@ -945,3 +945,185 @@ body[data-theme='airport'] .alarm-title {
 .board.classic .timer-setup {
   margin-top: 10px;
 }
+
+/* ---------- study sounds ---------- */
+.sounds-view {
+  overflow-y: auto;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  align-items: start;
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+.board.tool.sounds {
+  width: min(1100px, 94vw);
+  min-width: 0;
+  max-width: 94vw;
+  margin: 0 auto;
+  --cw: 22px;
+  --ch: 33px;
+}
+.board.classic.tool.sounds {
+  gap: 14px;
+}
+.sounds-hint {
+  margin: 0;
+  color: #8d8d93;
+  font: 500 14px Inter, system-ui, sans-serif;
+  text-align: center;
+}
+.sound-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.sound-tile,
+.sound-toggle,
+.sound-toggle .name {
+  min-width: 0;
+}
+.sound-toggle .name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.sound-tile.custom .sound-toggle {
+  padding-right: 64px;
+}
+.sound-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #151517;
+  border: 1px solid #26272c;
+  transition: border-color 0.2s, background 0.2s;
+}
+.sound-toggle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: #e9e9ec;
+  cursor: pointer;
+  padding: 2px;
+  font: 600 15px Inter, system-ui, sans-serif;
+}
+.sound-toggle .emoji {
+  grid-row: span 2;
+  font-size: 30px;
+  line-height: 1;
+  filter: grayscale(0.8) opacity(0.7);
+  transition: filter 0.2s;
+}
+.sound-toggle .state {
+  color: #6f7178;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sound-tile.on {
+  background: #1d1d20;
+  border-color: #e9e9ec;
+}
+.sound-tile.on .emoji {
+  filter: none;
+}
+.sound-tile.on .state {
+  color: #a9abb3;
+}
+.sound-tile.loading .state {
+  color: #f7c82a;
+}
+.sound-tile.error .state {
+  color: #ff8a80;
+}
+.sound-tile .vol {
+  width: 100%;
+  accent-color: #e9e9ec;
+}
+.sound-tile:not(.on) .vol {
+  opacity: 0.45;
+}
+.tile-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+.tile-tools .icon {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+.board.airport .sound-tile {
+  border-radius: 4px;
+  background: #101010;
+  border-color: #222;
+}
+.board.airport .sound-tile.on {
+  border-color: var(--ink);
+  background: #141414;
+}
+.board.airport .sound-toggle .name {
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-weight: 400;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.board.airport .sound-tile .vol,
+.board.airport .master .vol {
+  accent-color: var(--ink);
+}
+.sounds-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+}
+.master {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a9abb3;
+  font: 600 14px Inter, system-ui, sans-serif;
+}
+.master .vol {
+  width: 180px;
+  accent-color: #e9e9ec;
+}
+.credits {
+  margin-bottom: 10px;
+  color: #a9abb3;
+  font-size: 13px;
+}
+.credits summary {
+  cursor: pointer;
+  color: #ddd;
+}
+.credits ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+@media (max-width: 460px) {
+  .nav a span {
+    display: none;
+  }
+  .nav a {
+    padding: 9px 13px;
+  }
+  .sound-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .board.airport .sound-toggle .name {
+    font-size: 14px;
+  }
+}

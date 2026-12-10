@@ -288,7 +288,18 @@ export function createSettings(): HTMLElement {
   more.append(h('div', 'set-label', 'Mehr'));
   const preview = h('a', 'link', 'Uhr-Katze: Sprite-Vorschau →');
   preview.href = './preview/sprites.html';
-  more.append(preview, h('p', 'hint', 'Stoppuhr, Timer, Weltuhr, Lern-Sounds und die Uhr-Katze folgen in den nächsten Etappen. Wetter: Open-Meteo.'));
+  const credits = h('details', 'credits');
+  credits.append(h('summary', '', 'Sounds: Quellen'));
+  const list = h('ul', '');
+  credits.append(list);
+  void fetch('./sounds/sounds.json')
+    .then((r) => r.json())
+    .then((d: { name: string; credit: string }[]) =>
+      d.forEach((x) => list.append(h('li', '', `${x.name} – ${x.credit} (Pixabay)`))),
+    )
+    .catch(() => list.append(h('li', '', 'offline – Liste gerade nicht verfügbar')));
+  more.append(credits);
+  more.append(preview, h('p', 'hint', 'Weltuhr und Uhr-Katze folgen in den nächsten Etappen. Wetter: Open-Meteo.'));
 
   panel.append(head, themeBlock, color, placeSection(), citiesSection(), display, study, soundBlock, more);
   root.append(gear, scrim, panel);
