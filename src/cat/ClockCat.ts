@@ -223,10 +223,9 @@ export class ClockCat {
       this.surfaces.push({ id: 'board', x0: b.l + 50, x1: b.r - 50, y: Math.round(b.t), el: this.face });
       floorY = Math.round(b.b);
     }
-    // room below the clock: walk on the bottom of the screen (above the navigation)
-    // instead of across the clock
-    if (this.H - floorY > 150) floorY = this.H - 72;
-    floorY = Math.min(floorY, this.H - 6);
+    // the floor is the bottom edge of the screen, below the clock: the cat
+    // walks and plays there, not across the cards
+    floorY = Math.max(floorY, this.H - 10);
     this.floor = { id: 'floor', x0: 30, x1: this.W - 30, y: floorY, floor: true };
     this.surfaces.push(this.floor);
     this.platforms = this.surfaces.filter((s) => !s.floor).map((s) => ({ id: s.id, x: s.x0 - 30, y: s.y, w: s.x1 - s.x0 + 60, enabled: true }));
@@ -554,7 +553,10 @@ export class ClockCat {
           });
         } else {
           if (ballSurf !== this.surf) steps.push(...this.jumpTo(ballSurf));
-          steps.push(...this.playRound(chase || round > 1, round === 1));
+          // built once the cat is there (it may still have to jump)
+          const keen = chase || round > 1;
+          const first = round === 1;
+          steps.push({ name: 'play', dur: 0.01, start: () => this.queue.splice(1, 0, ...this.playRound(keen, first)) });
         }
         this.queue.splice(1, 0, ...steps, more);
       },
@@ -568,6 +570,9 @@ export class ClockCat {
     const list: Step[] = [];
     // the ball left the cat's surface (fell off a card ...): end the round, the next one follows it
     let lost = false;
+    // the ball landed on a card: the cat knocks it off over the nearer edge
+    const onCard = !this.surf.floor;
+    const edge: 1 | -1 = y.x - this.surf.x0 < this.surf.x1 - y.x ? -1 : 1;
     const gone = () => lost || (lost = !!this.yarnSurface() && this.yarnSurface() !== this.surf);
     // go next to the ball (on the side it is coming from)
     const approach = (speed: number, px: number): Step => ({
@@ -576,7 +581,7 @@ export class ClockCat {
       start: () => (this.anim.speed = speed),
       update: (dt) => {
         if (y.held || gone()) return true;
-        const side = y.x >= this.x ? 1 : -1;
+        const side = onCard ? edge : y.x >= this.x ? 1 : -1;
         const target = y.x - side * this.reach();
         this.dir = target > this.x ? 1 : -1;
         const step = 2 * S;
@@ -591,11 +596,12 @@ export class ClockCat {
       end: () => (this.anim.speed = 1),
     });
     list.push(approach(keen ? 1.9 : 1.2, keen ? 150 : 80));
-    // first round: straight at the ball, no pause to look
-    const r = first ? Math.random() * 0.8 : Math.random();
+    // first round: straight at the ball, no pause to look;
+    // on a card: always bat it down, the playing happens at the bottom
+    const r = onCard ? 0 : first ? Math.random() * 0.8 : Math.random();
     if (r < 0.45) {
       // swat it away (sometimes twice in a row: tap-tap)
-      const swats = Math.random() < 0.35 ? 2 : 1;
+      const swats = !onCard && Math.random() < 0.35 ? 2 : 1;
       for (let i = 0; i < swats; i++) {
         let kicked = false;
         list.push({
@@ -607,7 +613,8 @@ export class ClockCat {
             if (!kicked && this.anim.index >= 1 && Math.abs(y.x - (this.x + this.dir * this.reach())) < this.reach() * 1.2) {
               kicked = true;
               // second tap only nudges, so the ball stays close
-              y.kick(this.dir * (i === 0 && swats === 1 ? rand(220, 400) : rand(90, 160)), -rand(80, 220));
+              if (onCard) y.kick(edge * rand(380, 520), -rand(60, 140));
+              else y.kick(this.dir * (i === 0 && swats === 1 ? rand(220, 400) : rand(90, 160)), -rand(80, 220));
             }
             return this.anim.done;
           },
