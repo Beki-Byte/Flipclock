@@ -14,7 +14,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
   return e;
 }
 
-type BoolKey = 'flapSound' | 'showSeconds' | 'classicInfo' | 'keepAwake';
+type BoolKey = 'flapSound' | 'showSeconds' | 'classicInfo' | 'keepAwake' | 'catEnabled' | 'catQuiet';
 
 function toggle(label: string, key: BoolKey): HTMLElement {
   const row = h('label', 'set-row');
@@ -144,6 +144,41 @@ function citiesSection(): HTMLElement {
     (v) => updateSettings({ cityStatus: v }),
   );
   block.append(list, finder, status);
+  return block;
+}
+
+/** the clock cat */
+function catSection(): HTMLElement {
+  const block = h('div', 'set-block');
+  block.id = 'set-cat';
+  block.append(h('div', 'set-label', 'Uhr-Katze'));
+  block.append(toggle('Katze anzeigen', 'catEnabled'));
+  const nameRow = h('label', 'set-row');
+  const name = h('input', 'search');
+  name.type = 'text';
+  name.maxLength = 20;
+  name.value = getSettings().catName;
+  name.placeholder = 'Name, z. B. Luna';
+  name.style.maxWidth = '200px';
+  name.addEventListener('change', () => updateSettings({ catName: name.value.trim() || 'Mieze' }));
+  nameRow.append(h('span', '', 'Name'), name);
+  block.append(nameRow);
+  block.append(toggle('Ruhig-Modus zum Lernen', 'catQuiet'));
+  block.append(h('p', 'hint', 'Im Ruhig-Modus bewegt sie sich kaum, schläft meistens und spielt nicht.'));
+  const kind = choice(
+    'Katze',
+    [
+      ['tabby', 'Getigert'],
+      ['scottish-fold', 'Scottish Fold (bald)'],
+    ],
+    () => getSettings().catKind,
+    (v) => v === 'tabby' && updateSettings({ catKind: v }),
+  );
+  kind.querySelectorAll('button')[1]?.setAttribute('disabled', '');
+  block.append(kind);
+  block.append(
+    h('p', 'hint', 'Antippen oder streicheln: sie schnurrt · Napf antippen: Futter · Wollknäuel ziehen und werfen: sie jagt hinterher.'),
+  );
   return block;
 }
 
@@ -299,9 +334,9 @@ export function createSettings(): HTMLElement {
     )
     .catch(() => list.append(h('li', '', 'offline – Liste gerade nicht verfügbar')));
   more.append(credits);
-  more.append(preview, h('p', 'hint', 'Weltuhr und Uhr-Katze folgen in den nächsten Etappen. Wetter: Open-Meteo.'));
+  more.append(preview, h('p', 'hint', 'Der Katzen-Crash beim Timer-Ende folgt in der nächsten Etappe. Wetter: Open-Meteo.'));
 
-  panel.append(head, themeBlock, color, placeSection(), citiesSection(), display, study, soundBlock, more);
+  panel.append(head, themeBlock, color, catSection(), placeSection(), citiesSection(), display, study, soundBlock, more);
   root.append(gear, scrim, panel);
 
   const open = (v: boolean) => {

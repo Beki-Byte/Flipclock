@@ -105,6 +105,8 @@ export class FlapCell {
     this.leafTopText.textContent = this.cur;
     this.leafBottomText.textContent = next;
     this.el.classList.add('flipping');
+    // tell the clock cat (a cat sitting on this card tumbles down)
+    if (!this.el.classList.contains('mini')) this.el.dispatchEvent(new CustomEvent('flapflip', { bubbles: true }));
     try {
       await this.leafTop.animate(
         [

@@ -3,12 +3,14 @@ import { clack } from '../audio/synth';
 import { getSettings, onSettings, type Settings } from '../settings';
 import { AirportBoard } from './AirportBoard';
 import { ClassicClock } from './ClassicClock';
+import { ClockCat } from '../cat/ClockCat';
 
 type Face = AirportBoard | ClassicClock;
 
 export class ClockView {
   readonly el: HTMLElement;
   private face!: Face;
+  private cat: ClockCat | null = null;
   private timer = 0;
   private unsub: () => void;
   private ro: ResizeObserver;
@@ -18,7 +20,7 @@ export class ClockView {
     this.el.className = 'view clock-view';
     this.build(getSettings());
     this.unsub = onSettings((s, changed) => {
-      if (changed.some((k) => ['theme', 'showSeconds', 'dateOrder', 'classicInfo', 'cityStatus'].includes(k))) this.build(s);
+      if (changed.some((k) => ['theme', 'showSeconds', 'dateOrder', 'classicInfo', 'cityStatus', 'catEnabled', 'catKind'].includes(k))) this.build(s);
       if (changed.includes('airportColor')) this.face.el.classList.toggle('white', s.airportColor === 'white');
     });
     this.ro = new ResizeObserver(() => this.layout());
@@ -32,6 +34,7 @@ export class ClockView {
     this.unsub();
     this.ro.disconnect();
     this.face.destroy();
+    this.cat?.destroy();
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
@@ -46,11 +49,20 @@ export class ClockView {
 
   private build(s: Settings): void {
     this.face?.destroy();
+    this.cat?.destroy();
+    this.cat = null;
     this.el.textContent = '';
     this.face = s.theme === 'airport' ? new AirportBoard(s, this.land) : new ClassicClock(s, this.land);
     this.el.append(this.face.el);
     this.layout();
     this.face.start();
+    // the cat moves in once the clock has its size
+    if (s.catEnabled) requestAnimationFrame(() => (this.cat = new ClockCat(this.el, this.face.el)));
+  }
+
+  /** for the crash overlay */
+  get clockCat(): ClockCat | null {
+    return this.cat;
   }
 
   private layout(): void {

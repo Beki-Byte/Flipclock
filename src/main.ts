@@ -72,7 +72,10 @@ const show = () => {
   app.prepend(view.el);
   // double tap / double click: fullscreen on / off (not on buttons)
   view.el.addEventListener('dblclick', (e) => {
-    if (!(e.target as HTMLElement).closest('button, input, a')) toggleFullscreen();
+    if ((e.target as HTMLElement).closest('button, input, a')) return;
+    // a double tap on the cat, the yarn or the bowl is not meant for fullscreen
+    if (Date.now() - Number(view?.el.dataset.catTap ?? 0) < 800) return;
+    toggleFullscreen();
   });
 };
 app.append(createNav(), createSettings(), createAlarmOverlay());

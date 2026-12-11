@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "sprites": "python3 scripts/extract_sprites.py && python3 scripts/make_walk.py"
+    "sprites": "python3 scripts/extract_sprites.py && python3 scripts/make_walk.py && python3 scripts/make_extras.py"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

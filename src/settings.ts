@@ -19,6 +19,12 @@ export interface Settings {
   keepAwake: boolean;
   /** status of the city rows on the board: time difference or day/night */
   cityStatus: 'diff' | 'daynight';
+  /** the clock cat */
+  catEnabled: boolean;
+  catName: string;
+  /** quiet mode for studying: hardly moves, mostly sleeps, no playing */
+  catQuiet: boolean;
+  catKind: 'tabby' | 'scottish-fold';
 }
 
 const KEY = 'flipclock.settings.v1';
@@ -33,6 +39,10 @@ export const DEFAULTS: Settings = {
   classicInfo: true,
   keepAwake: false,
   cityStatus: 'diff',
+  catEnabled: true,
+  catName: 'Mieze',
+  catQuiet: false,
+  catKind: 'tabby',
 };
 
 function load(): Settings {

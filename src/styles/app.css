@@ -1317,3 +1317,17 @@ body[data-theme='airport'] .alarm-title {
     max-width: 220px;
   }
 }
+
+/* ---------- clock cat ---------- */
+.cat-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 5;
+}
+
+.segmented button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
