@@ -514,18 +514,68 @@ export class ClockCat {
     return 38 * S;
   }
 
+  /** where the ball lies (null while it is in the air or held) */
+  private yarnSurface(): Surface | null {
+    const y = this.yarn!;
+    if (y.held || !y.onGround) return null;
+    return this.surfaces.find((s) => Math.abs(y.y + y.r - s.y) < 10 && y.x > s.x0 - 40 && y.x < s.x1 + 40) ?? this.floor;
+  }
+
+  /**
+   * A play session: round after round (run after the ball, swat it, now and
+   * then stalk it with a wiggle and pounce, roll on the back with it) until
+   * the cat has had enough, then groom or nap.
+   * chase: the ball was just thrown, the cat is keen (faster, plays longer).
+   */
   private playSteps(chase: boolean): Step[] {
+    const until = performance.now() + (chase ? rand(20, 35) : rand(12, 22)) * 1000;
+    let round = 0;
+    const more: Step = {
+      name: 'play',
+      dur: 0.01,
+      start: () => {
+        const tired = performance.now() > until || round >= 14;
+        const ballSurf = this.yarnSurface();
+        if (tired) {
+          // had enough: groom or a nap
+          this.queue.splice(1, 0, Math.random() < 0.6 ? this.stepAnim('groom_fur', rand(4, 7)) : this.stepSleep(rand(30, 60)));
+          return;
+        }
+        round++;
+        const steps: Step[] = [];
+        if (!ballSurf) {
+          // ball still rolling through the air: watch it land
+          let waited = 0;
+          steps.push({
+            name: 'wait',
+            anim: 'stand',
+            start: () => (this.dir = this.yarn!.x > this.x ? 1 : -1),
+            update: (dt) => (waited += dt) > 6 || (!!this.yarnSurface() && this.yarn!.speed < 220),
+          });
+        } else {
+          if (ballSurf !== this.surf) steps.push(...this.jumpTo(ballSurf));
+          steps.push(...this.playRound(chase || round > 1, round === 1));
+        }
+        this.queue.splice(1, 0, ...steps, more);
+      },
+    };
+    return [more];
+  }
+
+  /** one round: go to the ball and play with it */
+  private playRound(keen: boolean, first = false): Step[] {
     const y = this.yarn!;
     const list: Step[] = [];
+    // the ball left the cat's surface (fell off a card ...): end the round, the next one follows it
+    let lost = false;
+    const gone = () => lost || (lost = !!this.yarnSurface() && this.yarnSurface() !== this.surf);
     // go next to the ball (on the side it is coming from)
-    const approach: Step = {
+    const approach = (speed: number, px: number): Step => ({
       name: 'walk',
       anim: 'walk',
-      start: () => {
-        this.anim.speed = chase ? 1.9 : 1.2;
-      },
+      start: () => (this.anim.speed = speed),
       update: (dt) => {
-        if (y.held) return false;
+        if (y.held || gone()) return true;
         const side = y.x >= this.x ? 1 : -1;
         const target = y.x - side * this.reach();
         this.dir = target > this.x ? 1 : -1;
@@ -534,50 +584,68 @@ export class ClockCat {
           this.dir = side as 1 | -1;
           return true;
         }
-        this.x += this.dir * (chase ? 150 : 80) * dt;
+        this.x += this.dir * px * dt;
         this.x = Math.max(this.surf.x0 - 20, Math.min(this.surf.x1 + 20, this.x));
         return false;
       },
       end: () => (this.anim.speed = 1),
-    };
-    list.push(approach);
-    // swat it away
-    let kicked = false;
-    list.push({
-      name: 'swat',
-      anim: 'play_swat',
-      start: () => (kicked = false),
-      update: () => {
-        if (!kicked && this.anim.index >= 1 && Math.abs(y.x - (this.x + this.dir * this.reach())) < this.reach() * 1.2) {
-          kicked = true;
-          y.kick(this.dir * rand(260, 420), -rand(120, 260));
-        }
-        return this.anim.done;
-      },
     });
-    if (Math.random() < 0.6) {
-      list.push(this.stepAnim('stand', 0.8));
-      list.push({ ...approach, start: () => (this.anim.speed = 1.7), name: 'walk' });
-      // pounce: crouch, wiggle, leap, catch
+    list.push(approach(keen ? 1.9 : 1.2, keen ? 150 : 80));
+    // first round: straight at the ball, no pause to look
+    const r = first ? Math.random() * 0.8 : Math.random();
+    if (r < 0.45) {
+      // swat it away (sometimes twice in a row: tap-tap)
+      const swats = Math.random() < 0.35 ? 2 : 1;
+      for (let i = 0; i < swats; i++) {
+        let kicked = false;
+        list.push({
+          name: 'swat',
+          anim: 'play_swat',
+          start: () => (kicked = false),
+          update: () => {
+            if (gone()) return true;
+            if (!kicked && this.anim.index >= 1 && Math.abs(y.x - (this.x + this.dir * this.reach())) < this.reach() * 1.2) {
+              kicked = true;
+              // second tap only nudges, so the ball stays close
+              y.kick(this.dir * (i === 0 && swats === 1 ? rand(220, 400) : rand(90, 160)), -rand(80, 220));
+            }
+            return this.anim.done;
+          },
+        });
+      }
+    } else if (r < 0.8) {
+      // stalk: crouch, wiggle, leap onto the ball, maybe roll on the back with it
+      list.push(this.stepAnim('stand', rand(0.4, 1.2)));
       let x0 = 0;
       list.push({
         name: 'pounce',
         anim: 'play_pounce',
         start: () => (x0 = this.x),
         update: () => {
+          if (gone()) return true;
           if (this.anim.index === 2) this.x += (x0 + this.dir * 26 * S - this.x) * 0.25;
           if (this.anim.index === 3 && !this.yarnHeld) this.holdYarn();
           return this.anim.done;
         },
       });
-      if (Math.random() < 0.6) {
+      if (Math.random() < 0.55) {
         const back = this.set!.animations.play_back;
-        list.push(this.stepAnim('play_back', (animSteps(back).length / back.fps) * 2));
+        list.push(this.stepAnim('play_back', (animSteps(back).length / back.fps) * (Math.random() < 0.5 ? 2 : 3)));
       }
       list.push({ name: 'release', dur: 0.01, start: () => this.releaseYarn() });
+      // ... and bat it away again
+      list.push({
+        name: 'swat',
+        anim: 'play_swat',
+        update: () => {
+          if (this.anim.index === 1 && y.speed < 50 && !y.held) y.kick(this.dir * rand(200, 360), -rand(100, 220));
+          return this.anim.done;
+        },
+      });
+    } else {
+      // a short look at it (sit, watch), then on
+      list.push(this.stepAnim(Math.random() < 0.5 ? 'sit' : 'stand', rand(1, 2.5), { start: () => (this.dir = y.x > this.x ? 1 : -1) }));
     }
-    // afterwards: groom or sleep
-    list.push(Math.random() < 0.6 ? this.stepAnim('groom_fur', rand(4, 7)) : this.stepSleep(rand(30, 60)));
     return list;
   }
 
@@ -686,18 +754,10 @@ export class ClockCat {
       return;
     }
     if (this.yarn.speed > 150 && !['eat', 'air'].includes(cur?.name ?? '')) {
-      const wait: Step = { name: 'wait', anim: 'stand', update: () => this.yarn!.onGround && this.yarn!.speed < 220, start: () => (this.dir = this.yarn!.vx > 0 ? 1 : -1) };
-      // follow it to its surface
-      this.interrupt([wait, { name: 'follow', dur: 0.01, start: () => this.followYarn() }]);
+      // a play session: watches it land, follows it, plays for a while
+      this.interrupt(this.playSteps(true));
     }
   };
-
-  private followYarn(): void {
-    const y = this.yarn!;
-    const ballSurf = this.surfaces.find((s) => Math.abs(y.y + y.r - s.y) < 10 && y.x > s.x0 - 40 && y.x < s.x1 + 40) ?? this.floor;
-    const pre = ballSurf === this.surf ? [] : this.jumpTo(ballSurf);
-    this.queue.splice(1, 0, ...pre, ...this.playSteps(true));
-  }
 
   private noDoubleTap(): void {
     this.view.dataset.catTap = String(Date.now());
