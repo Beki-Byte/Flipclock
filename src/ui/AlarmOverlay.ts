@@ -2,6 +2,8 @@
 // Stage 8 adds the cat crashing against the glass here.
 import { startAlarmSound, stopAlarmSound } from '../audio/synth';
 import { formatTimer, onTimer, stopAlarm, timer } from '../services/timer';
+import { getSettings } from '../settings';
+import { CRASH_TIMES } from '../cat/crash';
 
 export function createAlarmOverlay(): HTMLElement {
   const el = document.createElement('div');
@@ -29,9 +31,14 @@ export function createAlarmOverlay(): HTMLElement {
     if (t.ringing && !ringing) {
       ringing = true;
       sub.textContent = `${formatTimer(t.duration)} sind vorbei – gut gemacht!`;
-      el.classList.add('show');
       startAlarmSound();
-      setTimeout(() => btn.focus(), 50);
+      // with the cat: the note comes once the cat has slid down the glass
+      const wait = getSettings().catEnabled ? CRASH_TIMES.slideEnd * 1000 : 0;
+      setTimeout(() => {
+        if (!ringing) return;
+        el.classList.add('show');
+        setTimeout(() => btn.focus(), 50);
+      }, wait);
     } else if (!t.ringing && ringing) {
       ringing = false;
       el.classList.remove('show');

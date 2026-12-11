@@ -21,6 +21,7 @@ import { SoundsView } from './views/SoundsView';
 import { initAmbience, makeLoop, playingCount } from './audio/ambience';
 import { createNav, currentRoute, type RouteId } from './ui/Nav';
 import { createAlarmOverlay } from './ui/AlarmOverlay';
+import { playCrash } from './cat/CrashOverlay';
 import { initScreen, toggleFullscreen } from './services/screen';
 
 initAudio();
@@ -85,6 +86,8 @@ window.addEventListener('hashchange', show);
 initWeather();
 initPlace();
 initCities();
+// timer end: the cat crashes into the screen (if it is switched on)
+window.addEventListener('timer-end', () => void playCrash(() => (view instanceof ClockView ? view.clockCat : null)));
 initTimer();
 initStatus();
 void initAmbience();

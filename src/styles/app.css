@@ -1331,3 +1331,19 @@ body[data-theme='airport'] .alarm-title {
   opacity: 0.4;
   cursor: default;
 }
+
+.crash-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* the prints are on the glass, in front of everything */
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.crash-layer.wipe {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+#app {
+  will-change: transform;
+}

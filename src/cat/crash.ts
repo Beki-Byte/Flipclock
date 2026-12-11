@@ -121,7 +121,8 @@ export function makeCrash(setup: CrashSetup) {
 
   // flung-up arc: apex above the clock
   const ax = setup.startX + (x1 - setup.startX) * 0.15;
-  const ay = setup.startY - H * 0.28;
+  // ... but stay on screen when the cat was asleep high up on the clock
+  const ay = Math.max(setup.startY - H * 0.28, Math.min(setup.startY - 60, H * 0.15));
 
   // slide: until even the stars of the last frame are below the screen
   const ySlideEnd = H + above[3] * s1 + 10;
