@@ -22,6 +22,7 @@ import { initAmbience, makeLoop, playingCount } from './audio/ambience';
 import { createNav, currentRoute, type RouteId } from './ui/Nav';
 import { createAlarmOverlay } from './ui/AlarmOverlay';
 import { playCrash } from './cat/CrashOverlay';
+import type { ClockCat } from './cat/ClockCat';
 import { initScreen, toggleFullscreen } from './services/screen';
 
 initAudio();
@@ -87,7 +88,8 @@ initWeather();
 initPlace();
 initCities();
 // timer end: the cat crashes into the screen (if it is switched on)
-window.addEventListener('timer-end', () => void playCrash(() => (view instanceof ClockView ? view.clockCat : null)));
+// (from the clock, the stopwatch or the timer page: wherever the cat is)
+window.addEventListener('timer-end', () => void playCrash(() => (view as { clockCat?: ClockCat | null } | null)?.clockCat ?? null));
 initTimer();
 initStatus();
 void initAmbience();

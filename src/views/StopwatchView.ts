@@ -5,7 +5,8 @@ import { Readout } from '../flap/Readout';
 import { clack } from '../audio/synth';
 import { getSettings, onSettings, type Settings } from '../settings';
 import { elapsed, formatStopwatch, lap, onStopwatch, resetStopwatch, stopwatch, toggleStopwatch } from '../services/stopwatch';
-import { toolButton, toolHeader } from './tool';
+import { mountCat, toolButton, toolHeader } from './tool';
+import type { ClockCat } from '../cat/ClockCat';
 
 const LAP_ROWS = 5;
 
@@ -20,6 +21,8 @@ export class StopwatchView {
   private timer = 0;
   private unsubs: (() => void)[] = [];
   private ro: ResizeObserver;
+  private cat: ClockCat | null = null;
+  private catFrame = 0;
 
   constructor() {
     this.el = document.createElement('section');
@@ -27,7 +30,7 @@ export class StopwatchView {
     this.build(getSettings());
     this.unsubs.push(
       onSettings((s, changed) => {
-        if (changed.includes('theme')) this.build(s);
+        if (changed.some((k) => ['theme', 'catEnabled', 'catKind'].includes(k))) this.build(s);
         if (changed.includes('airportColor')) this.board.classList.toggle('white', s.airportColor === 'white');
       }),
       onStopwatch(() => this.update(true)),
@@ -42,6 +45,9 @@ export class StopwatchView {
     clearInterval(this.timer);
     this.unsubs.forEach((u) => u());
     this.ro.disconnect();
+    cancelAnimationFrame(this.catFrame);
+    this.cat?.destroy();
+    this.cat = null;
     window.removeEventListener('keydown', this.onKey);
   }
 
@@ -59,7 +65,14 @@ export class StopwatchView {
     if (s.flapSound) clack(s.theme === 'classic' ? 1.1 : 0.6);
   };
 
+  get clockCat(): ClockCat | null {
+    return this.cat;
+  }
+
   private build(s: Settings): void {
+    cancelAnimationFrame(this.catFrame);
+    this.cat?.destroy();
+    this.cat = null;
     this.el.textContent = '';
     this.lapCells = [];
     this.lapList = null;
@@ -124,6 +137,8 @@ export class StopwatchView {
     this.board.append(controls);
     this.el.append(this.board);
     this.layout();
+    // the cat moves in once the page has its size
+    this.catFrame = requestAnimationFrame(() => (this.cat = mountCat(this.el, s.theme === 'airport' ? this.board : this.readout.el, null)));
     this.update(true);
   }
 

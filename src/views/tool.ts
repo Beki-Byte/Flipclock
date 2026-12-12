@@ -1,3 +1,5 @@
+import { ClockCat } from '../cat/ClockCat';
+import { getSettings as getCatSettings } from '../settings';
 // Shared bits for the stopwatch and timer pages.
 import type { Theme } from '../settings';
 
@@ -32,4 +34,15 @@ export function toolButton(label: string, onClick: () => void, kind: 'primary' |
   b.textContent = label;
   b.addEventListener('click', onClick);
   return b;
+}
+
+/**
+ * The clock cat on a tool page (stopwatch, timer): lives on the read-out.
+ * Call again after every rebuild of the page; returns the new cat (or null).
+ */
+export function mountCat(view: HTMLElement, face: HTMLElement, old: ClockCat | null): ClockCat | null {
+  old?.destroy();
+  if (!getCatSettings().catEnabled) return null;
+  const cat = new ClockCat(view, face);
+  return cat;
 }

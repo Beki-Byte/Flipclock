@@ -98,6 +98,7 @@ export class ClockCat {
   /** flips before this time come from the clock's start animation: ignore them */
   private calmUntil = performance.now() + 6000;
   private hidden = false;
+  private lastLayout = 0;
   private unsubs: (() => void)[] = [];
   private ro: ResizeObserver;
   private stroke = 0;
@@ -197,11 +198,13 @@ export class ClockCat {
   // ---------- world ----------
 
   private layout(): void {
+    // a card is only a seat if the cat fits above it (not cut off at the top of the screen)
+    const ROOM = 46 * S;
     const r = this.view.getBoundingClientRect();
     this.W = Math.round(r.width);
     this.H = Math.round(r.height);
-    this.canvas.width = this.W;
-    this.canvas.height = this.H;
+    if (this.canvas.width !== this.W) this.canvas.width = this.W;
+    if (this.canvas.height !== this.H) this.canvas.height = this.H;
     const rel = (e: Element) => {
       const b = e.getBoundingClientRect();
       return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top };
@@ -210,17 +213,17 @@ export class ClockCat {
     this.surfaces = [];
     let floorY = this.H - 8;
     if (this.face.classList.contains('classic')) {
-      const cards = [...this.face.querySelectorAll(':scope > .row > .flap')];
+      const cards = [...this.face.querySelectorAll(':scope > .row > .flap, :scope > .flap')];
       let bottom = 0;
       cards.forEach((c, i) => {
         const b = rel(c);
         bottom = Math.max(bottom, b.b);
-        if (b.r - b.l > 90 * S) this.surfaces.push({ id: `card${i}`, x0: b.l + 40, x1: b.r - 40, y: Math.round(b.t), el: c });
+        if (b.r - b.l > 90 * S && b.t >= ROOM) this.surfaces.push({ id: `card${i}`, x0: b.l + 40, x1: b.r - 40, y: Math.round(b.t), el: c });
       });
       if (bottom) floorY = Math.round(bottom);
     } else {
       const b = rel(this.face);
-      this.surfaces.push({ id: 'board', x0: b.l + 50, x1: b.r - 50, y: Math.round(b.t), el: this.face });
+      if (b.t >= ROOM) this.surfaces.push({ id: 'board', x0: b.l + 50, x1: b.r - 50, y: Math.round(b.t), el: this.face });
       floorY = Math.round(b.b);
     }
     // the floor is the bottom edge of the screen, below the clock: the cat
@@ -799,6 +802,11 @@ export class ClockCat {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     if (document.hidden || !this.set) return;
+    // the clock may rebuild its cards (stopwatch gets hours ...): look again now and then
+    if (now - this.lastLayout > 1000) {
+      this.lastLayout = now;
+      this.layout();
+    }
     this.mem.hunger = Math.min(1, this.mem.hunger + dt / (4 * 3600));
 
     if (!this.queue.length) this.plan();
